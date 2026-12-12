@@ -11,20 +11,28 @@ import (
 )
 
 type accessGrant struct {
-	UserID    string    `json:"userId"`
-	PeerIP    string    `json:"peerIp"`
-	TargetIP  string    `json:"targetIp"`
-	TargetIPs []string  `json:"targetIps,omitempty"`
-	ExpiresAt time.Time `json:"expiresAt"`
+	UserID     string    `json:"userId"`
+	InstanceID string    `json:"instanceId,omitempty"`
+	PeerIP     string    `json:"peerIp"`
+	TargetIP   string    `json:"targetIp"`
+	TargetIPs  []string  `json:"targetIps,omitempty"`
+	ExpiresAt  time.Time `json:"expiresAt"`
 }
 
 func validGrant(id string, grant accessGrant, peers map[string]peer) bool {
+	grantID := id
+	if grant.InstanceID != "" {
+		if !userIDRule.MatchString(grant.InstanceID) || id != grant.InstanceID+":"+grant.UserID {
+			return false
+		}
+		grantID = grant.InstanceID
+	}
 	peerIP, peerErr := netip.ParseAddr(grant.PeerIP)
 	maxDuration := 5 * time.Hour
 	if len(grant.TargetIPs) > 0 {
 		maxDuration = 25 * time.Hour
 	}
-	if !userIDRule.MatchString(id) || !userIDRule.MatchString(grant.UserID) || peerErr != nil || !peerIP.Is4() || !vpnRange.Contains(peerIP) || peers[grant.UserID].Address != grant.PeerIP || !grant.ExpiresAt.After(time.Now()) || !grant.ExpiresAt.Before(time.Now().Add(maxDuration)) {
+	if !userIDRule.MatchString(grantID) || !userIDRule.MatchString(grant.UserID) || peerErr != nil || !peerIP.Is4() || !vpnRange.Contains(peerIP) || peers[grant.UserID].Address != grant.PeerIP || !grant.ExpiresAt.After(time.Now()) || !grant.ExpiresAt.Before(time.Now().Add(maxDuration)) {
 		return false
 	}
 	targets := grant.TargetIPs
@@ -102,7 +110,8 @@ func (c *controller) putAccess(id string, grant accessGrant) error {
 		return errors.New("invalid VPN access grant")
 	}
 	for otherID, other := range c.access {
-		if otherID != id && (other.PeerIP == grant.PeerIP || targetsOverlap(grantTargets(other), grantTargets(grant))) {
+		sameInstance := (grant.InstanceID != "" && (other.InstanceID == grant.InstanceID || otherID == grant.InstanceID)) || (grant.InstanceID == "" && other.InstanceID == id)
+		if otherID != id && targetsOverlap(grantTargets(other), grantTargets(grant)) && !sameInstance {
 			return errors.New("peer or target already assigned")
 		}
 	}
@@ -140,13 +149,20 @@ func (c *controller) deleteAccess(id string) error {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	previous, exists := c.access[id]
-	if !exists {
+	previous := map[string]accessGrant{}
+	for key, grant := range c.access {
+		if key == id || grant.InstanceID == id {
+			previous[key] = grant
+			delete(c.access, key)
+		}
+	}
+	if len(previous) == 0 {
 		return nil
 	}
-	delete(c.access, id)
 	if err := c.applyAccess(); err != nil {
-		c.access[id] = previous
+		for key, grant := range previous {
+			c.access[key] = grant
+		}
 		_ = c.applyAccess()
 		return err
 	}

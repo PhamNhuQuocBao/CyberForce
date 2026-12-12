@@ -201,6 +201,18 @@ export async function stopLab(slug: string, userId: string) {
     });
     if (!instance)
       throw new AuthError(404, 'Bạn không có máy lab đang chạy trong phòng này.', 'LAB_NOT_FOUND');
+    const activeKoth = await prisma.kothMatch.findFirst({
+      where: {
+        instanceId: instance.id,
+        OR: [
+          { status: 'waiting', startsAt: { gt: new Date() } },
+          { status: { in: ['scheduled', 'live'] }, endsAt: { gt: new Date() } },
+        ],
+      },
+      select: { id: true },
+    });
+    if (activeKoth)
+      throw new AuthError(409, 'Không thể dừng máy khi phòng KotH còn mở.', 'KOTH_MATCH_ACTIVE');
     await prisma.labInstance.update({
       where: { id: instance.id },
       data: { status: 'terminating' },

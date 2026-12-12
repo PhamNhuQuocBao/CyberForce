@@ -311,6 +311,21 @@ func (c *controller) handler() http.Handler {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+	mux.HandleFunc("PUT /v1/access/{id}/participants/{userId}", func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, 1024)
+		var grant accessGrant
+		if json.NewDecoder(r.Body).Decode(&grant) != nil || grant.UserID != r.PathValue("userId") || !userIDRule.MatchString(r.PathValue("id")) {
+			http.Error(w, "invalid grant", http.StatusBadRequest)
+			return
+		}
+		grant.InstanceID = r.PathValue("id")
+		if err := c.putAccess(grant.InstanceID+":"+grant.UserID, grant); err != nil {
+			log.Printf("KotH VPN grant failed: %v", err)
+			http.Error(w, "VPN grant failed", http.StatusBadGateway)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
 	mux.HandleFunc("DELETE /v1/access/{id}", func(w http.ResponseWriter, r *http.Request) {
 		if err := c.deleteAccess(r.PathValue("id")); err != nil {
 			log.Printf("VPN revoke failed: %v", err)

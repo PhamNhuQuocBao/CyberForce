@@ -93,6 +93,7 @@ export default function RoomPage() {
                 room={room}
                 userId={user.id}
                 accessToken={accessToken}
+                canOrganize={['org_admin', 'superadmin'].includes(user.role)}
                 onCompleted={(result) =>
                   setRoom((previous) => {
                     if (!previous) return previous;

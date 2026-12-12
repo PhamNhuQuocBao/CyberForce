@@ -4,9 +4,12 @@ import { env } from '../../config/env.js';
 import { prisma } from '../../lib/prisma.js';
 import { redis } from '../../lib/redis.js';
 import { AuthError } from '../auth/auth.service.js';
+import { syncKothVpnAccess } from '../vpn/vpn.access.js';
 
 const TICK_MS = 60_000;
 const MATCH_MS = 45 * TICK_MS;
+const LOBBY_MS = 10 * TICK_MS;
+const COUNTDOWN_MS = 3 * TICK_MS;
 const scoreKey = (id: string) => `koth:match_${id}:scores`;
 const eventChannel = (id: string) => `koth:match_${id}:events`;
 const ticketKey = (ticket: string) => `koth:ticket:${ticket}`;
@@ -85,6 +88,159 @@ export async function createMatch(
   return match;
 }
 
+export async function createLobby(
+  input: { roomId: string; instanceId: string },
+  organizerId: string,
+) {
+  const [room, instance] = await Promise.all([
+    prisma.room.findUnique({
+      where: { id: input.roomId },
+      select: { roomType: true, publishedAt: true, isFree: true },
+    }),
+    prisma.labInstance.findUnique({
+      where: { id: input.instanceId },
+      select: { roomId: true, userId: true, status: true, expiresAt: true },
+    }),
+  ]);
+  if (
+    room?.roomType !== 'koth' ||
+    !room.publishedAt ||
+    room.publishedAt > new Date() ||
+    !room.isFree ||
+    instance?.roomId !== input.roomId ||
+    instance.userId !== organizerId ||
+    instance.status !== 'running'
+  )
+    throw new AuthError(409, 'Máy mục tiêu KotH chưa sẵn sàng.', 'KOTH_TARGET_UNAVAILABLE');
+  if (instance.expiresAt.getTime() < Date.now() + LOBBY_MS + COUNTDOWN_MS + MATCH_MS)
+    throw new AuthError(
+      409,
+      'Máy mục tiêu cần đủ thời gian cho phòng chờ và trận đấu.',
+      'KOTH_TARGET_LEASE',
+    );
+  const startsAt = new Date(Date.now() + LOBBY_MS);
+  return prisma.kothMatch.create({
+    data: {
+      roomId: input.roomId,
+      instanceId: input.instanceId,
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + MATCH_MS),
+      status: 'waiting',
+    },
+    select: { id: true, startsAt: true, endsAt: true, status: true },
+  });
+}
+
+export async function listArenas(userId: string) {
+  const now = new Date();
+  const matches = await prisma.kothMatch.findMany({
+    where: {
+      OR: [
+        { status: 'waiting', startsAt: { gt: now } },
+        { status: 'scheduled', endsAt: { gt: now } },
+        { status: 'live', endsAt: { gt: now } },
+      ],
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+    select: {
+      id: true,
+      status: true,
+      startsAt: true,
+      endsAt: true,
+      room: { select: { title: true, slug: true } },
+      participants: { select: { userId: true } },
+    },
+  });
+  return matches.map(({ participants, ...match }) => ({
+    ...match,
+    participantCount: participants.length,
+    isParticipant: participants.some((p) => p.userId === userId),
+  }));
+}
+
+export async function getArena(matchId: string, userId: string) {
+  const match = await prisma.kothMatch.findUnique({
+    where: { id: matchId },
+    select: {
+      id: true,
+      status: true,
+      startsAt: true,
+      endsAt: true,
+      instanceId: true,
+      room: { select: { title: true, slug: true } },
+      participants: { select: { userId: true, username: true } },
+    },
+  });
+  if (!match) throw new AuthError(404, 'Không tìm thấy trận KotH.', 'KOTH_NOT_FOUND');
+  const isParticipant = match.participants.some((p) => p.userId === userId);
+  const { instanceId, ...publicMatch } = match;
+  const live =
+    match.status !== 'waiting' &&
+    Date.now() >= match.startsAt.getTime() &&
+    Date.now() < match.endsAt.getTime();
+  const instance =
+    isParticipant && live
+      ? await prisma.labInstance.findUnique({
+          where: { id: instanceId },
+          select: { ipAddress: true, status: true },
+        })
+      : null;
+  let vpnReady = false;
+  if (isParticipant && live && instance?.status === 'running') {
+    try {
+      vpnReady = await syncKothVpnAccess(userId, matchId);
+    } catch (error) {
+      console.error('KotH VPN access refresh failed:', error);
+    }
+  }
+  return {
+    ...publicMatch,
+    isParticipant,
+    vpnReady,
+    targetIp: isParticipant && live && instance?.status === 'running' ? instance.ipAddress : null,
+  };
+}
+
+export async function joinArena(matchId: string, userId: string) {
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM koth_matches WHERE id = ${matchId}::uuid FOR UPDATE`;
+    const match = await tx.kothMatch.findUnique({
+      where: { id: matchId },
+      select: {
+        id: true,
+        status: true,
+        startsAt: true,
+        endsAt: true,
+        participants: { select: { userId: true } },
+      },
+    });
+    if (!match) throw new AuthError(404, 'Không tìm thấy trận KotH.', 'KOTH_NOT_FOUND');
+    const now = Date.now();
+    if (
+      !['waiting', 'scheduled'].includes(match.status) ||
+      match.startsAt.getTime() <= now ||
+      match.endsAt.getTime() <= now
+    )
+      throw new AuthError(409, 'Phòng đấu không còn nhận người chơi.', 'KOTH_JOIN_CLOSED');
+    if (match.participants.some((p) => p.userId === userId)) return match;
+    if (match.participants.length >= 10)
+      throw new AuthError(409, 'Phòng đấu đã đủ 10 người.', 'KOTH_FULL');
+    const user = await tx.user.findUnique({ where: { id: userId }, select: { username: true } });
+    if (!user) throw new AuthError(404, 'Không tìm thấy tài khoản.', 'USER_NOT_FOUND');
+    await tx.kothParticipant.create({ data: { matchId, userId, username: user.username } });
+    if (match.status === 'waiting' && match.participants.length + 1 >= 4) {
+      const startsAt = new Date(now + COUNTDOWN_MS);
+      await tx.kothMatch.update({
+        where: { id: matchId },
+        data: { status: 'scheduled', startsAt, endsAt: new Date(startsAt.getTime() + MATCH_MS) },
+      });
+    }
+    return match;
+  });
+  return getArena(matchId, userId);
+}
+
 export async function requireParticipant(matchId: string, userId: string) {
   const match = await prisma.kothMatch.findUnique({
     where: { id: matchId },
@@ -159,7 +315,11 @@ export async function consumeScoreboardTicket(ticket: string, matchId: string) {
 
 export async function dueTicks(now = Date.now()) {
   const matches = await prisma.kothMatch.findMany({
-    where: { startsAt: { lte: new Date(now - TICK_MS) }, endsAt: { gte: new Date(now - 5000) } },
+    where: {
+      status: { in: ['live', 'scheduled'] },
+      startsAt: { lte: new Date(now - TICK_MS) },
+      endsAt: { gte: new Date(now - 5000) },
+    },
     select: { id: true, instanceId: true, startsAt: true, endsAt: true },
   });
   return matches.flatMap((match) => {

@@ -1123,6 +1123,63 @@ export const roomsApi = {
   },
 };
 
+export interface KothArena {
+  id: string;
+  status: string;
+  startsAt: string;
+  endsAt: string;
+  room: { title: string; slug: string };
+  participantCount?: number;
+  participants?: Array<{ userId: string; username: string }>;
+  isParticipant: boolean;
+  vpnReady?: boolean;
+  targetIp?: string | null;
+}
+
+export interface KothScore {
+  userId: string;
+  username: string;
+  score: number;
+}
+
+export const kothApi = {
+  createLobby(roomId: string, instanceId: string, token: string) {
+    return request<{ success: true; data: { id: string } }>('/koth/lobbies', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ roomId, instanceId }),
+    });
+  },
+  list(token: string) {
+    return request<{ success: true; data: KothArena[] }>('/koth/matches', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+  detail(id: string, token: string) {
+    return request<{ success: true; data: KothArena }>(`/koth/matches/${encodeURIComponent(id)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+  join(id: string, token: string) {
+    return request<{ success: true; data: KothArena }>(
+      `/koth/matches/${encodeURIComponent(id)}/join`,
+      { method: 'POST', headers: { Authorization: `Bearer ${token}` } },
+    );
+  },
+  scoreboard(id: string, token: string) {
+    return request<{ success: true; data: KothScore[] }>(
+      `/koth/matches/${encodeURIComponent(id)}/scoreboard`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+  },
+  ticket(id: string, token: string) {
+    return request<{ success: true; data: { ticket: string } }>(
+      `/koth/matches/${encodeURIComponent(id)}/scoreboard-ticket`,
+      { method: 'POST', headers: { Authorization: `Bearer ${token}` } },
+    );
+  },
+};
+
 export interface SubmissionResult {
   questionId: string;
   isCorrect: boolean;
