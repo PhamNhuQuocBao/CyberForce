@@ -73,6 +73,7 @@ Mỗi Task bắt buộc tuân theo quy tắc:
 | CF-402 | [x] Cách ly VPN và lab local | Gateway iptables deny-by-default, grant đúng cặp peer–target và NAT giới hạn; Orchestrator nối/tháo network theo phiên, stop/reaper thu hồi. Hai client/hai lab smoke xác nhận chéo và egress bị chặn; Cilium chỉ là template cho Kubernetes. [Handoff](cf-402-network-isolation.md) |
 | CF-403 | [x] Badge trạng thái VPN desktop | Gateway lấy mẫu handshake mỗi giây, API stream có ticket một lần, badge hiện IP và tự cập nhật. Browser smoke qua; từ bật client đến sự kiện WebSocket đo 1005 ms. [Handoff](cf-403-vpn-live-status.md) |
 | CF-701 | [x] Streak ngày học theo múi giờ | Task nhiều câu chỉ tính khi hoàn thành, sổ ngày/huy hiệu bền vững, thưởng 7/30 ngày và reset theo ngày địa phương; 146 API tests và 14 web tests đạt trên DB/Redis test biệt lập. SQL cho DB hiện có chưa áp dụng. [Kế hoạch](cf-701-daily-streak.md) |
+| CF-504 | [x] Điểm CTF cố định và phá hòa theo thời gian | Triển khai trên nhánh `codex/cf-504-dynamic-scoring`; API/web tests, build và SQL trên DB cô lập qua. Chưa áp dụng SQL vào DB hiện có. [Bàn giao](cf-504-dynamic-scoring.md) |
 
 Ưu tiên người dùng: kiểm thử giao diện web desktop; không kiểm thử mobile trừ khi có yêu cầu. Không đánh dấu CF-901–904 hoàn thành chỉ vì đã chạy lint/build và kiểm tra một số luồng.
 
@@ -140,7 +141,7 @@ gantt
     section Phase 2: Cloud Range (Dec 2026)
     Epic 4: WireGuard VPN Gateway & Isolation :p2_1, 2026-11-05, 8d
     Epic 3: Guacamole Web AttackBox (Kali)    :p2_2, 2026-11-13, 7d
-    Epic 5: Jeopardy CTF & Dynamic Decay      :p2_3, 2026-11-20, 6d
+    Epic 5: Jeopardy CTF & Fixed Scoring      :p2_3, 2026-11-20, 6d
     Epic 7: 8-Axis Multi-Tag Skill Radar      :p2_4, 2026-11-26, 5d
     section Phase 3: Arena & Certs (Mar 2027)
     Epic 5: KotH Tick Engine & Auto-Heal      :p3_1, 2026-12-01, 10d
@@ -320,13 +321,14 @@ gantt
 * **VERIFY:** Tích lũy từ 950 lên 1.050 EXP -> giao diện công bố thăng từ `Novice` lên `Script Kiddie` kèm huy hiệu mới; trừ EXP xuống dưới 1.000 vẫn giữ cấp; nộp lại không mở khóa lần hai.
 * **Trạng thái triển khai:** Đã thêm thang cấp, cập nhật cấp và huy hiệu cùng giao dịch nhận EXP, huy hiệu Capstone khi chứng chỉ được cấp, bộ sưu tập dựa trên bản ghi thật và modal có tùy chọn âm thanh. Người dùng cũ được xét cấp khi nhận EXP tiếp theo, không tự truy hồi huy hiệu lịch sử. 153 API và 14 web tests qua; typecheck, lint, build qua. [Handoff](cf-702-rank-badges.md).
 
-#### Task CF-801: Xây dựng Admin CMS Quản trị Nội dung Toàn diện (Phase 1 Management)
+#### [x] Task CF-801: Xây dựng Admin CMS Quản trị Nội dung Toàn diện (Phase 1 Management)
 * **Agent:** `frontend-specialist` & `backend-specialist` | **Skills:** `nextjs-react-expert`, `api-patterns`
 * **Priority:** `P1 (High)` | **Dependencies:** CF-003, CF-105
-* **Mô tả:** Xây dựng cổng quản trị `/admin/cms` cho Admin thực hiện CRUD: Learning Paths, Modules, Rooms, Tasks, Questions và gán cấu hình Docker Image mục tiêu (US-08.01, Wireframe 8.1).
+* **Mô tả:** Xây dựng cổng quản trị `/admin/cms` cho Admin thực hiện CRUD: Learning Paths, Modules, Rooms, Tasks, Questions, quản lý bản nháp/xuất bản/lưu trữ và cấu hình Docker Image, CPU/RAM, cổng nội bộ (US-08.01, Wireframe 8.1). Module là thực thể riêng; nội dung cũ được gắn Module bằng script backfill khi rollout. Chỉ xuất bản phòng lab khi image đã có trên Docker host của orchestrator, phòng có ít nhất một task và câu hỏi hợp lệ, và các cấp cha đã xuất bản.
 * **INPUT:** `docs/05-epics/EPIC_08_LAB_CREATOR_STUDIO_ANALYTICS.md` (US-08.01) & Wireframe 8.1.
-* **OUTPUT:** Nhóm trang `apps/web/src/app/admin/cms/**`, APIs quản trị tương ứng có bảo vệ quyền Admin.
-* **VERIFY:** Admin tạo phòng lab mới với tiêu đề, nội dung MDX, Docker image `cyberforce/lab-sqli:v1` -> Phòng xuất hiện ngay lập tức trên catalog của học viên.
+* **OUTPUT:** Nhóm trang `apps/web/src/app/admin/cms/**`, APIs quản trị có bảo vệ quyền Admin, schema/module/backfill, kiểm tra image và giới hạn tài nguyên ở orchestrator. Cờ static được băm khi lưu và không trả qua API.
+* **VERIFY:** Admin tạo và xuất bản lộ trình → module → phòng lab (task, câu hỏi, nội dung MDX, Docker image `cyberforce/lab-sqli:v1`) → phòng xuất hiện trên catalog của học viên. Kiểm tra lỗi EXP/image, quyền truy cập, xung đột phiên bản, lưu trữ và chống lộ cờ bằng test tích hợp. Image phải hiện diện trên orchestrator host để chạy acceptance thật.
+* **Trạng thái triển khai:** Đã triển khai trong PR CF-801 và kiểm thử trên database cô lập. Script backfill chưa chạy trên database hiện có; rollout và migration cần phê duyệt riêng. [Kế hoạch và bàn giao](cf-801-admin-cms.md).
 
 ---
 
@@ -367,21 +369,22 @@ gantt
 * **OUTPUT:** `infra/guacd/`, component `apps/web/src/components/room/GuacamoleViewer.tsx`.
 * **VERIFY:** Nhấn "Start AttackBox" -> Giao diện Kali Linux desktop hiển thị đầy đủ thanh taskbar, mở terminal Kali và chạy `nmap` bình thường qua trình duyệt.
 
-#### Task CF-504: Triển khai Động cơ Tính Điểm Suy Giảm Động (Dynamic Decay Scoring) cho CTF
+#### [x] Task CF-504: Điểm CTF cố định, phá hòa theo thời gian và đóng băng bảng xếp hạng
 * **Agent:** `backend-specialist` | **Skills:** `api-patterns`, `clean-code`
 * **Priority:** `P1 (High)` | **Dependencies:** CF-203
-* **Mô tả:** Lập trình thuật toán tự động giảm điểm thử thách CTF khi số lượng người giải tăng lên: $Point = \text{Min} + (\text{Max} - \text{Min}) \times \left( \frac{\text{Decay}}{\text{Decay} + \text{Solves}} \right)$. Tự động tính toán lại điểm số cho toàn bộ người giải trước đó (Story `US-05.04`).
+* **Mô tả:** Theo phương án người dùng duyệt, mỗi thử thách CTF giữ nguyên điểm đã công bố. Xếp hạng theo tổng điểm giảm dần, nếu bằng điểm thì ai đạt tổng điểm đó sớm hơn đứng trước. Bảng điểm công khai có thể đóng băng trước khi kết thúc; bài giải trong thời gian đóng băng vẫn được ghi nhận và chỉ hiện khi mở lại. Điểm CTF độc lập với EXP học tập, streak, radar và KotH (Story `US-05.04` đã cập nhật).
 * **INPUT:** `docs/05-epics/EPIC_05_CTF_COMPETITIONS_KOTH_ARENA.md` (US-05.04).
-* **OUTPUT:** Service `DynamicScoringService`, API `/api/v1/ctf/challenges/:id/score`.
-* **VERIFY:** Thử thách ban đầu 500 điểm -> Giả lập 10 lượt giải thành công -> Điểm thử thách giảm còn 340 điểm và điểm của 10 người giải đều cập nhật về 340.
+* **OUTPUT:** Bảng sự kiện/thử thách/người chơi/lượt giải CTF, API `/api/v1/ctf/**`, trang `/arena` và `/arena/[slug]`.
+* **VERIFY:** Thử thách 500 điểm vẫn là 500 sau 10 lượt giải; hai người cùng 900 điểm xếp theo lúc đạt 900. Giải trong thời gian đóng băng không đổi bảng điểm công khai đến khi superadmin mở lại.
+* **Trạng thái triển khai:** API 166/166 test và web 14/14 test qua; SQL bổ sung áp dụng và so khớp Prisma trên schema cô lập. Chưa chạy migration trên DB hiện có. [Kế hoạch và bàn giao](cf-504-dynamic-scoring.md).
 
 #### Task CF-703: Biểu Diễn Biểu Đồ Năng Lực 8 Trục Kỹ Năng (8-Axis Cyber Radar)
 * **Agent:** `frontend-specialist` & `backend-specialist` | **Skills:** `frontend-design`, `clean-code`
 * **Priority:** `P1 (High)` | **Dependencies:** CF-104, CF-203
-* **Mô tả:** Xây dựng biểu đồ Radar 8 trục (Web, Network, Binary, Crypto, Forensics, Windows/AD, Defensive, Cloud/DevSecOps). Áp dụng quy tắc **Điểm tích lũy tuyệt đối (Absolute Cumulative EXP)** và hỗ trợ **Cộng điểm song song đa kỹ năng (Multi-tag Parallel Scoring)** khi giải task tích hợp (Story `US-07.02`).
+* **Mô tả:** Gắn tối đa 8 nhãn kỹ năng cho mỗi task. Khi học viên hoàn thành task lần đầu, lưu điểm EXP kỹ năng thực nhận vào từng nhãn của task; task General không cộng điểm kỹ năng và giải lại không cộng thêm. Radar hồ sơ đọc điểm tích lũy thật từ các lượt thưởng, không suy ra từ tổng EXP (Story `US-07.02`).
 * **INPUT:** `docs/05-epics/EPIC_07_GAMIFICATION_STREAKS_SKILL_RADAR.md` (US-07.02) & Wireframe 7.1.
-* **OUTPUT:** Component `CyberRadarChart.tsx` (dùng SVG / Recharts), API `/api/v1/user/:id/radar`.
-* **VERIFY:** Giải 1 task gán đồng thời 2 tag "Cloud" và "Network" (mỗi tag 100 EXP) -> Cả 2 trục trên biểu đồ radar cùng tăng +100 điểm tương ứng.
+* **OUTPUT:** `SkillRadarChart.tsx`, API `/api/v1/users/:username/radar`, bảng `skill_awards`, nhãn kỹ năng trong Admin CMS và Creator Studio.
+* **VERIFY:** Giải task gán Cloud và Network trị giá 100 EXP -> hai trục cùng tăng 100; giải lại không tăng; task General chỉ tăng tổng EXP. Dữ liệu cũ không có nhãn giữ điểm kỹ năng bằng 0 thay vì ước tính.
 
 ---
 
@@ -450,18 +453,18 @@ gantt
 #### Task CF-802: Trình Soạn Thảo Bài Lab Trực Quan cho Giảng viên (MDX Live Preview)
 * **Agent:** `frontend-specialist` | **Skills:** `frontend-architecture`, `clean-code`
 * **Priority:** `P2 (Medium)` | **Dependencies:** CF-801
-* **Mô tả:** Xây dựng giao diện Creator Studio dành riêng cho người dùng có vai trò `Creator`/`Instructor`. Tích hợp trình soạn thảo MDX 2 màn hình (Split Editor & Live Preview), cấu hình các bài tập, câu hỏi, cờ và tải file đính kèm trực tiếp (Story `US-08.02`, Wireframe 8.2).
+* **Mô tả:** Creator/Instructor tạo bài lab riêng ở trạng thái nháp, soạn nội dung Markdown/MDX an toàn với hai khung soạn và xem trước, cấu hình môi trường, task, câu hỏi/cờ và file đính kèm riêng tư. Tác giả chạy thử lab thật và xác minh toàn bộ cờ trên đúng phiên bản nội dung trước khi gửi quản trị viên duyệt; bài chỉ hiện cho học viên sau khi được duyệt và xuất bản (Story `US-08.02`, Wireframe 8.2).
 * **INPUT:** `docs/05-epics/EPIC_08_LAB_CREATOR_STUDIO_ANALYTICS.md` (US-08.02) & Wireframe 8.2.
-* **OUTPUT:** Trang `apps/web/src/app/(dashboard)/creator/studio/**`, component `MdxLiveEditor.tsx`.
-* **VERIFY:** Giảng viên soạn nội dung MDX có chèn bảng, callout và code block -> Khung preview bên cạnh cập nhật tức thì theo thời gian thực.
+* **OUTPUT:** `/creator`, `/creator/rooms/[id]`, `MdxLiveEditor.tsx`, API Creator và hàng đợi duyệt `/admin/cms/queue`, schema/SQL bổ sung cho quyền sở hữu, bằng chứng chạy thử và file đính kèm.
+* **VERIFY:** Preview hiển thị bảng, callout và code block; người khác không đọc/sửa được bản nháp hoặc tải file; sửa bài làm mất hiệu lực bằng chứng chạy thử; chạy thử không cộng EXP; quản trị viên chỉ duyệt được bản đã vượt qua kiểm tra cờ và ảnh lab có sẵn; học viên chỉ thấy bài đã xuất bản.
 
 #### Task CF-803: Bảng Điều Khiển Phân Tích Lỗ Hổng Kỹ Năng Doanh Nghiệp (Skill Gap Matrix)
 * **Agent:** `frontend-specialist` & `backend-specialist` | **Skills:** `frontend-design`, `api-patterns`
 * **Priority:** `P2 (Medium)` | **Dependencies:** CF-703
-* **Mô tả:** Xây dựng cổng B2B dành cho Doanh nghiệp & Trường đại học tại `/org/analytics`. Hiển thị ma trận kỹ năng tổng hợp của toàn bộ nhân viên/sinh viên theo phòng ban, phát hiện các điểm yếu kiến thức (ví dụ: Cloud Security còn yếu) để đề xuất lộ trình đào tạo phù hợp (Story `US-08.03`, Wireframe 8.3).
+* **Mô tả:** Quản trị viên được gán vào tổ chức xem ma trận 8 kỹ năng của thành viên theo phòng ban/lớp tại `/org/analytics`. Điểm thành thạo 0–100 dựa trên EXP kỹ năng thực nhận từ CF-703 so với EXP của nội dung đã xuất bản, có tính cả thành viên chưa hoạt động. Phát hiện kỹ năng yếu, gợi ý lộ trình phù hợp và xuất báo cáo PDF/CSV. Bổ sung tổ chức, nhóm, thành viên và quyền truy cập riêng từng tổ chức (Story `US-08.03`, Wireframe 8.3).
 * **INPUT:** `docs/05-epics/EPIC_08_LAB_CREATOR_STUDIO_ANALYTICS.md` (US-08.03) & Wireframe 8.3.
-* **OUTPUT:** Trang `apps/web/src/app/(dashboard)/org/analytics/page.tsx`, component `SkillGapMatrixTable.tsx`.
-* **VERIFY:** Quản trị viên doanh nghiệp truy cập -> Xem biểu đồ phân bố kỹ năng của 50 học viên trong tổ chức và xuất báo cáo PDF thành công.
+* **OUTPUT:** `/org/analytics`, `SkillGapMatrixTable.tsx`, API `/api/v1/org/organizations/**`, schema/SQL tổ chức và báo cáo PDF/CSV.
+* **VERIFY:** 50 học viên được tính đúng theo nhóm; nhóm 30 người chưa có điểm hiển thị 0/100; quản trị viên tổ chức khác bị chặn cả dữ liệu và file xuất; PDF mở được và CSV chống công thức độc hại.
 
 ---
 
@@ -481,7 +484,7 @@ gantt
   python .agents/skills/vulnerability-scanner/scripts/security_scan.py .
   ```
 
-#### Task CF-902: Kiểm Toán Giao Diện UX, Trợ Năng & Tuân Thủ Quy Chuẩn Màu
+#### [x] Task CF-902: Kiểm Toán Giao Diện UX, Trợ Năng & Tuân Thủ Quy Chuẩn Màu
 * **Agent:** `frontend-specialist` | **Skills:** `frontend-design`, `web-design-guidelines`
 * **Priority:** `P1 (High)` | **Dependencies:** Hoàn thành các task frontend
 * **Mô tả:** Kiểm toán toàn bộ giao diện:
@@ -492,12 +495,14 @@ gantt
 * **OUTPUT:** Báo cáo kiểm toán UX/UI `ux_audit_report.json`.
 * **VERIFY:** Chạy script:
   ```bash
-  python .agents/skills/frontend-design/scripts/ux_audit.py .
+  python3 .agents/skills/frontend-design/scripts/ux_audit.py apps/web
   ```
+* **Trạng thái triển khai:** Đã rà source desktop trên `main` có CF-504: bỏ màu tím của rank Elite Hacker, sửa chữ lime thiếu tương phản ở nền sáng, thêm tên truy cập cho tệp đính kèm và liên kết bỏ qua điều hướng toàn cục, bảo đảm ô nhập cờ CTF và các nút nộp/điều khiển lab cao tối thiểu 44px. Script UX: 50 tệp, 0 lỗi (405 cảnh báo heuristic); accessibility checker: 56 tệp, 3 cảnh báo checkbox đã đối chiếu là false positive vì nằm trong label có chữ. Browser smoke xác nhận skip link và màu chữ VPN; trạng thái cần API chưa kiểm tra trên browser. Web lint, 14 tests, typecheck và build qua. [Báo cáo](ux_audit_report.json). Kiểm tra này không phải chứng nhận toàn bộ WCAG 2.1 AA.
 
 #### Task CF-903: Kiểm Thử Tích Hợp Đầu Cuối (End-to-End Playwright Tests)
 * **Agent:** `test-engineer` | **Skills:** `webapp-testing`, `tdd-workflow`
 * **Priority:** `P1 (High)` | **Dependencies:** Hoàn thành hệ thống
+* **Trạng thái:** Đã triển khai và chạy qua hai lượt môi trường cô lập (4/4 bài test mỗi lượt). CF-502/503 vẫn được hoãn nên phạm vi hiện tại là luồng học và lab khả dụng.
 * **Mô tả:** Viết và chạy bộ test tự động E2E kiểm tra toàn bộ luồng người dùng chính:
   1. Đăng ký tài khoản mới -> Nhận 0 EXP, Novice tier.
   2. Mở phòng lab -> Nhấn Start Machine -> Nhận IP lab sau $< 3$s.
@@ -505,7 +510,7 @@ gantt
   4. Nộp Flag đúng -> EXP tăng, streak tăng lên 1 ngày.
 * **INPUT:** User Flow Playbook `docs/06-user-flow/`.
 * **OUTPUT:** Bộ test suites `tests/e2e/*.spec.ts`.
-* **VERIFY:** Chạy `npx playwright test` và tất cả các bài test đều Pass.
+* **VERIFY:** Chạy `pnpm test:e2e` từ thư mục gốc. Lệnh này build image lab mẫu, dựng Compose riêng với PostgreSQL/Redis/MinIO mới, tạo fixture, chạy `pnpm exec playwright test` và dọn tài nguyên thử nghiệm. Trên máy mới, cài Chromium bằng `pnpm exec playwright install chromium` trước. Hai lượt chạy độc lập ngày 21/11/2026 đều đạt 4/4 bài test; lượt thứ hai xác nhận IP dưới 3 giây.
 
 #### Task CF-904: Kiểm Tra Build Sản Phẩm & Đóng Gói Docker Images
 * **Agent:** `devops-engineer` | **Skills:** `bash-linux`, `server-management`
@@ -547,7 +552,7 @@ gantt
 | **CF-501** | Epic 5 | US-05.01: KotH 60s Tick Runner & Scoreboard | `backend-specialist` | P0 |
 | **CF-502** | Epic 5 | US-05.02: SLA Monitor & Service Auto-Heal | `backend-specialist` | P0 |
 | **CF-503** | Epic 5 | US-05.03: Anti-Sabotage & 3-Day Block Penalty | `security-auditor` | P1 |
-| **CF-504** | Epic 5 | US-05.04: CTF Dynamic Decay Scoring Engine | `backend-specialist` | P1 |
+| **CF-504** | Epic 5 | US-05.04: Fixed CTF scoring, time tie-break & freeze | `backend-specialist` | P1 |
 | **CF-601** | Epic 6 | US-06.01: Hands-on Capstone Exam Session | `backend-specialist` | P0 |
 | **CF-602** | Epic 6 | US-06.02: RSA-4096 Signed PDF Certificate | `backend-specialist` | P0 |
 | **CF-603** | Epic 6 | US-06.03: Public Certificate Verify Portal | `frontend-specialist` | P1 |

@@ -95,7 +95,7 @@ export function LabWorkspace({
     setError('');
     try {
       const { data } = await kothApi.createLobby(roomId, lab.instanceId, accessToken);
-      router.push(`/arena/${data.id}`);
+      router.push(`/arena/koth/${data.id}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Không thể mở phòng KotH.');
     } finally {

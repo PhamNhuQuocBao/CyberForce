@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { randomBytes } from 'node:crypto';
 import { buildApp } from '../../app.js';
 import { prisma } from '../../lib/prisma.js';
 import { generateTokens } from '../../lib/security.js';
@@ -97,8 +98,8 @@ describe('KotH lobby player flow', () => {
     await prisma.vpnPeer.create({
       data: {
         userId: users[1].id,
-        publicKey: Buffer.alloc(32, 1).toString('base64'),
-        ipAddress: '100.127.240.2',
+        publicKey: randomBytes(32).toString('base64'),
+        ipAddress: `100.127.254.${2 + (Date.now() % 200)}`,
       },
     });
     const gatewayFetch = vi.spyOn(globalThis, 'fetch');

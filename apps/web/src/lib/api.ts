@@ -1,5 +1,349 @@
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
+export interface CtfEventSummary {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  startsAt: string;
+  endsAt: string;
+}
+export interface CtfEventDetail extends CtfEventSummary {
+  frozen: boolean;
+  joined: boolean;
+  solvedIds: string[];
+  challenges: Array<{
+    id: string;
+    title: string;
+    description: string;
+    points: number;
+    orderIndex: number;
+  }>;
+}
+export interface CtfScoreboard {
+  frozen: boolean;
+  freezeAt: string | null;
+  entries: Array<{
+    rank: number;
+    username: string;
+    score: number;
+    reachedAt: string | null;
+    solved: number;
+  }>;
+}
+export const ctfApi = {
+  list: () => request<{ success: true; data: CtfEventSummary[] }>('/ctf/events'),
+  get: (slug: string, token?: string) =>
+    request<{ success: true; data: CtfEventDetail }>(
+      `/ctf/events/${encodeURIComponent(slug)}`,
+      token ? { headers: { Authorization: `Bearer ${token}` } } : {},
+    ),
+  scoreboard: (slug: string) =>
+    request<{ success: true; data: CtfScoreboard }>(
+      `/ctf/events/${encodeURIComponent(slug)}/scoreboard`,
+    ),
+  join: (slug: string, token: string) =>
+    request<{ success: true; data: { joined: boolean } }>(
+      `/ctf/events/${encodeURIComponent(slug)}/join`,
+      { method: 'POST', headers: { Authorization: `Bearer ${token}` } },
+    ),
+  submit: (slug: string, challengeId: string, answer: string, token: string) =>
+    request<{
+      success: true;
+      data: { status: 'accepted' | 'incorrect' | 'duplicate'; points: number; frozen: boolean };
+    }>(
+      `/ctf/events/${encodeURIComponent(slug)}/challenges/${encodeURIComponent(challengeId)}/submit`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answer }),
+      },
+    ),
+};
+
+export type CmsKind = 'paths' | 'modules' | 'rooms' | 'tasks' | 'questions';
+export type CmsStatus = 'draft' | 'published' | 'archived';
+export interface CmsItem {
+  id: string;
+  title?: string;
+  questionText?: string;
+  slug?: string;
+  status: CmsStatus;
+  updatedAt: string;
+  pathId?: string;
+  moduleId?: string;
+  roomId?: string;
+  taskId?: string;
+  [key: string]: unknown;
+}
+
+export interface CreatorQuestion {
+  id: string;
+  taskId: string;
+  questionText: string;
+  flagType: 'static' | 'regex' | 'dynamic_hmac';
+  flagPattern: string | null;
+  answerConfigured: boolean;
+  pointsReward: number;
+  hintTiers: unknown;
+  status: CmsStatus;
+  updatedAt: string;
+}
+export interface CreatorTask {
+  id: string;
+  roomId: string;
+  title: string;
+  taskOrder: number;
+  contentMdx: string;
+  skillTags: Array<
+    | 'web'
+    | 'network'
+    | 'binary'
+    | 'crypto'
+    | 'forensics'
+    | 'windows_ad'
+    | 'defensive'
+    | 'cloud_devsecops'
+  >;
+  status: CmsStatus;
+  updatedAt: string;
+  questions: CreatorQuestion[];
+}
+export interface CreatorAttachment {
+  id: string;
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+export interface CreatorRoom extends CmsItem {
+  pathId: string;
+  moduleId: string;
+  title: string;
+  slug: string;
+  description: string | null;
+  difficulty: string;
+  roomType: string;
+  isFree: boolean;
+  pointsReward: number;
+  estimatedMinutes: number;
+  orderIndex: number;
+  prerequisiteRoomId: string | null;
+  requiredForCapstone: boolean;
+  targetTemplateSpec: {
+    image?: string;
+    cpuMillicores?: number;
+    memoryMb?: number;
+    ports?: number[];
+  };
+  reviewStatus: 'editing' | 'pending_review' | 'changes_requested' | 'rejected' | 'approved';
+  reviewFeedback: string | null;
+  tasks: CreatorTask[];
+  creatorAttachments: CreatorAttachment[];
+}
+export interface CreatorTestStatus {
+  instanceId: string | null;
+  targetIp: string | null;
+  status: string;
+  expiresAt: string | null;
+  validRevision: boolean;
+  verifiedQuestionIds: string[];
+  verifiedCount: number;
+  requiredCount: number;
+  passed: boolean;
+}
+
+const creatorEndpoint = (id: string) => `/creator/rooms/${encodeURIComponent(id)}`;
+const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
+export const creatorApi = {
+  catalog: (token: string) =>
+    request<{
+      success: true;
+      data: Array<{ id: string; title: string; modules: Array<{ id: string; title: string }> }>;
+    }>('/creator/catalog', { headers: auth(token) }),
+  list: (token: string) =>
+    request<{ success: true; data: CreatorRoom[] }>('/creator/rooms', { headers: auth(token) }),
+  get: (id: string, token: string) =>
+    request<{ success: true; data: CreatorRoom }>(creatorEndpoint(id), { headers: auth(token) }),
+  create: (data: Record<string, unknown>, token: string) =>
+    request<{ success: true; data: CreatorRoom }>('/creator/rooms', {
+      method: 'POST',
+      headers: auth(token),
+      body: JSON.stringify(data),
+    }),
+  update: (id: string, version: string, data: Record<string, unknown>, token: string) =>
+    request<{ success: true; data: CreatorRoom }>(creatorEndpoint(id), {
+      method: 'PUT',
+      headers: auth(token),
+      body: JSON.stringify({ version, data }),
+    }),
+  createTask: (id: string, data: Record<string, unknown>, token: string) =>
+    request<{ success: true; data: CreatorRoom }>(`${creatorEndpoint(id)}/tasks`, {
+      method: 'POST',
+      headers: auth(token),
+      body: JSON.stringify(data),
+    }),
+  updateTask: (
+    id: string,
+    taskId: string,
+    version: string,
+    data: Record<string, unknown>,
+    token: string,
+  ) =>
+    request<{ success: true; data: CreatorRoom }>(`${creatorEndpoint(id)}/tasks/${taskId}`, {
+      method: 'PUT',
+      headers: auth(token),
+      body: JSON.stringify({ version, data }),
+    }),
+  createQuestion: (id: string, data: Record<string, unknown>, token: string) =>
+    request<{ success: true; data: CreatorRoom }>(`${creatorEndpoint(id)}/questions`, {
+      method: 'POST',
+      headers: auth(token),
+      body: JSON.stringify(data),
+    }),
+  updateQuestion: (
+    id: string,
+    questionId: string,
+    version: string,
+    data: Record<string, unknown>,
+    token: string,
+  ) =>
+    request<{ success: true; data: CreatorRoom }>(
+      `${creatorEndpoint(id)}/questions/${questionId}`,
+      { method: 'PUT', headers: auth(token), body: JSON.stringify({ version, data }) },
+    ),
+  upload: (id: string, file: File, token: string) =>
+    request<{ success: true; data: CreatorAttachment }>(
+      `${creatorEndpoint(id)}/attachments?${new URLSearchParams({ filename: file.name, mime: file.type || 'application/octet-stream' })}`,
+      {
+        method: 'POST',
+        headers: { ...auth(token), 'Content-Type': 'application/octet-stream' },
+        body: file,
+      },
+    ),
+  removeAttachment: (id: string, fileId: string, token: string) =>
+    request<{ success: true }>(`${creatorEndpoint(id)}/attachments/${fileId}`, {
+      method: 'DELETE',
+      headers: auth(token),
+    }),
+  async download(id: string, fileId: string, token: string) {
+    const current = tokenExpiresSoon(token) ? await refreshSession() : token;
+    const response = await fetch(`${API_BASE_URL}${creatorEndpoint(id)}/attachments/${fileId}`, {
+      headers: auth(current),
+      credentials: 'include',
+    });
+    if (!response.ok) throw new ApiError(response.status, 'Không tải được tệp đính kèm.');
+    return response.blob();
+  },
+  testStatus: (id: string, token: string) =>
+    request<{ success: true; data: CreatorTestStatus }>(`${creatorEndpoint(id)}/test`, {
+      headers: auth(token),
+    }),
+  startTest: (id: string, token: string) =>
+    request<{ success: true; data: CreatorTestStatus }>(`${creatorEndpoint(id)}/test`, {
+      method: 'POST',
+      headers: auth(token),
+    }),
+  stopTest: (id: string, token: string) =>
+    request<{ success: true; data: CreatorTestStatus }>(`${creatorEndpoint(id)}/test`, {
+      method: 'DELETE',
+      headers: auth(token),
+    }),
+  checkFlag: (id: string, questionId: string, answer: string, token: string) =>
+    request<{ success: true; data: CreatorTestStatus & { correct: boolean } }>(
+      `${creatorEndpoint(id)}/test/flags/${questionId}`,
+      { method: 'POST', headers: auth(token), body: JSON.stringify({ answer }) },
+    ),
+  terminalTicket: (id: string, token: string) =>
+    request<{ success: true; data: { ticket: string } }>(
+      `${creatorEndpoint(id)}/test/terminal-ticket`,
+      { method: 'POST', headers: auth(token) },
+    ),
+  submit: (id: string, token: string) =>
+    request<{ success: true; data: { reviewStatus: string } }>(
+      `${creatorEndpoint(id)}/submit-review`,
+      { method: 'POST', headers: auth(token) },
+    ),
+  queue: (token: string) =>
+    request<{
+      success: true;
+      data: Array<{
+        id: string;
+        title: string;
+        slug: string;
+        reviewSubmittedAt: string;
+        creator: { username: string };
+        tasks: CreatorTask[];
+      }>;
+    }>('/admin/creator-reviews', { headers: auth(token) }),
+  decide: (
+    id: string,
+    decision: 'approved' | 'changes_requested' | 'rejected',
+    feedback: string,
+    token: string,
+  ) =>
+    request<{ success: true; data: { status: string; reviewStatus: string } }>(
+      `/admin/creator-reviews/${id}/decision`,
+      { method: 'POST', headers: auth(token), body: JSON.stringify({ decision, feedback }) },
+    ),
+};
+
+export const cmsApi = {
+  list(
+    kind: CmsKind,
+    token: string,
+    query: {
+      page?: number;
+      search?: string;
+      status?: string;
+      parentId?: string;
+      limit?: number;
+    } = {},
+  ) {
+    const params = new URLSearchParams();
+    Object.entries(query).forEach(([key, value]) => {
+      if (value !== undefined && value !== '') params.set(key, String(value));
+    });
+    return request<{
+      success: true;
+      data: { items: CmsItem[]; page: number; limit: number; total: number; totalPages: number };
+    }>(`/admin/cms/${kind}?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+  },
+  get(kind: CmsKind, id: string, token: string) {
+    return request<{ success: true; data: CmsItem }>(`/admin/cms/${kind}/${id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+  create(kind: CmsKind, data: Record<string, unknown>, token: string) {
+    return request<{ success: true; data: CmsItem }>(`/admin/cms/${kind}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify(data),
+    });
+  },
+  update(kind: CmsKind, id: string, version: string, data: Record<string, unknown>, token: string) {
+    return request<{ success: true; data: CmsItem }>(`/admin/cms/${kind}/${id}`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ version, data }),
+    });
+  },
+  status(kind: CmsKind, id: string, version: string, status: CmsStatus, token: string) {
+    return request<{ success: true; data: CmsItem }>(`/admin/cms/${kind}/${id}/status`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ version, status }),
+    });
+  },
+  delete(kind: CmsKind, id: string, version: string, token: string) {
+    return request<{ success: true }>(`/admin/cms/${kind}/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ version }),
+    });
+  },
+};
+
 export interface VpnStatus {
   configured: boolean;
   address?: string;
@@ -35,14 +379,46 @@ export interface UserProfile {
 }
 
 export interface SkillTelemetry {
-  webExploitation: number;
-  cloudSecurity: number;
-  networkPentest: number;
-  devSecOps: number;
-  cryptography: number;
-  reverseEngineering: number;
-  osint: number;
-  binaryExploitation: number;
+  web: number;
+  network: number;
+  binary: number;
+  crypto: number;
+  forensics: number;
+  windows_ad: number;
+  defensive: number;
+  cloud_devsecops: number;
+}
+
+export type SkillAxis = keyof SkillTelemetry;
+export interface OrgAnalytics {
+  organization: { id: string; name: string; slug: string };
+  selectedGroupId: string | null;
+  groups: Array<{ id: string; name: string }>;
+  memberCount: number;
+  hasActivity: boolean;
+  availableExp: SkillTelemetry;
+  averages: SkillTelemetry;
+  belowBenchmark: SkillTelemetry;
+  gaps: Array<{
+    skill: SkillAxis;
+    average: number;
+    belowBenchmarkPercent: number;
+    paths: Array<{ id: string; title: string; slug: string }>;
+  }>;
+  page: number;
+  limit: number;
+  totalPages: number;
+  members: Array<{
+    userId: string;
+    username: string;
+    displayName: string;
+    groupId: string | null;
+    groupName: string | null;
+    skillExp: SkillTelemetry;
+    scores: SkillTelemetry;
+    overall: number;
+  }>;
+  generatedAt: string;
 }
 
 export interface BadgeItem {
@@ -611,6 +987,7 @@ export interface RoomDetail {
   path: { title: string; slug: string } | null;
   totalQuestions: number;
   completedQuestions: number;
+  attachments: Array<{ id: string; filename: string; mimeType: string; sizeBytes: number }>;
   tasks: Array<{
     id: string;
     title: string;
@@ -657,6 +1034,15 @@ export const vpnApi = {
 };
 
 export const roomsApi = {
+  async downloadAttachment(slug: string, fileId: string, token: string) {
+    const current = tokenExpiresSoon(token) ? await refreshSession() : token;
+    const response = await fetch(
+      `${API_BASE_URL}/rooms/${encodeURIComponent(slug)}/attachments/${fileId}`,
+      { headers: auth(current), credentials: 'include' },
+    );
+    if (!response.ok) throw new ApiError(response.status, 'Không tải được tệp đính kèm.');
+    return response.blob();
+  },
   getRoom(slug: string, accessToken: string) {
     return request<{ success: true; data: RoomDetail }>(`/rooms/${encodeURIComponent(slug)}`, {
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -977,6 +1363,36 @@ export const examsApi = {
       );
     }
     if (!response.ok) throw new Error('Không tải được chứng chỉ. Vui lòng thử lại.');
+    return response.blob();
+  },
+};
+
+export const orgApi = {
+  list: (token: string) =>
+    request<{ success: true; data: Array<{ id: string; name: string; slug: string }> }>(
+      '/org/organizations',
+      { headers: auth(token) },
+    ),
+  analytics: (orgId: string, groupId: string | null, page: number, token: string) =>
+    request<{ success: true; data: OrgAnalytics }>(
+      `/org/organizations/${encodeURIComponent(orgId)}/analytics?page=${page}&limit=50${groupId ? `&groupId=${encodeURIComponent(groupId)}` : ''}`,
+      { headers: auth(token) },
+    ),
+  async export(orgId: string, groupId: string | null, format: 'csv' | 'pdf', token: string) {
+    const endpoint = `/org/organizations/${encodeURIComponent(orgId)}/analytics.${format}${groupId ? `?groupId=${encodeURIComponent(groupId)}` : ''}`;
+    let currentToken = tokenExpiresSoon(token) ? await refreshSession() : token;
+    let response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      headers: auth(currentToken),
+      credentials: 'include',
+    });
+    if (response.status === 401) {
+      currentToken = await refreshSession();
+      response = await fetch(`${API_BASE_URL}${endpoint}`, {
+        headers: auth(currentToken),
+        credentials: 'include',
+      });
+    }
+    if (!response.ok) throw new Error('Không tải được báo cáo.');
     return response.blob();
   },
 };
