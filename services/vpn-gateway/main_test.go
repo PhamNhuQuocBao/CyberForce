@@ -61,6 +61,36 @@ func TestAccessGrantOnlyForOwnedPeerAndExactTarget(t *testing.T) {
 	}
 }
 
+func TestKotHSharedTargetOnlyForSameInstance(t *testing.T) {
+	instance := "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+	first := "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+	second := "cccccccc-cccc-cccc-cccc-cccccccccccc"
+	c := &controller{
+		peers:  map[string]peer{first: {testKey(1), "100.127.240.2"}, second: {testKey(2), "100.127.240.3"}},
+		access: map[string]accessGrant{},
+		run:    func(...string) error { return nil },
+	}
+	owner := accessGrant{UserID: first, PeerIP: "100.127.240.2", TargetIP: "100.64.0.2", ExpiresAt: time.Now().Add(time.Hour)}
+	if err := c.putAccess(instance, owner); err != nil {
+		t.Fatal(err)
+	}
+	participant := accessGrant{InstanceID: instance, UserID: second, PeerIP: "100.127.240.3", TargetIP: "100.64.0.2", ExpiresAt: time.Now().Add(time.Hour)}
+	if err := c.putAccess(instance+":"+second, participant); err != nil {
+		t.Fatal(err)
+	}
+	foreign := participant
+	foreign.InstanceID = "dddddddd-dddd-dddd-dddd-dddddddddddd"
+	if err := c.putAccess(foreign.InstanceID+":"+second, foreign); err == nil {
+		t.Fatal("shared target granted to another instance")
+	}
+	if err := c.deleteAccess(instance); err != nil {
+		t.Fatal(err)
+	}
+	if len(c.access) != 0 {
+		t.Fatal("shared grants survived instance revoke")
+	}
+}
+
 func TestPeerValidation(t *testing.T) {
 	for _, value := range []peer{
 		{testKey(1), "100.127.240.0"},

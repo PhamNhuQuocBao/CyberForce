@@ -2,7 +2,7 @@
 
 ## Scope
 
-CF-501 provides the backend scoring engine for a 45-minute KotH match. Lobby UI, matchmaking, and participant VPN grants are separate work. The current lab and VPN model still grants target access only to its owner, so this engine alone does not make a playable shared arena.
+CF-501 provides the backend scoring engine for a 45-minute KotH match. The student arena flow now adds a lobby, participant registration, a three-minute countdown after the fourth player joins, shared target VPN grants for match participants, and a live scoreboard UI.
 
 ## Flow
 
@@ -15,6 +15,10 @@ CF-501 provides the backend scoring engine for a 45-minute KotH match. Lobby UI,
 ## API
 
 - `POST /api/v1/koth/matches` — organizer only; body: `roomId`, `instanceId`, `userIds` (4–10).
+- `POST /api/v1/koth/lobbies` — organizer only; opens a 10-minute lobby for a published, free KotH room and an owned running instance with enough lease for the full match.
+- `GET /api/v1/koth/matches` — authenticated arena list.
+- `GET /api/v1/koth/matches/:id` — lobby, player list, countdown, and target IP for live participants.
+- `POST /api/v1/koth/matches/:id/join` — authenticated player joins before the countdown ends; capacity is 10.
 - `GET /api/v1/koth/matches/:id/scoreboard` — participant only.
 - `POST /api/v1/koth/matches/:id/scoreboard-ticket` — participant only; returns a 30-second, one-use WebSocket ticket.
 - `GET /ws/arena/koth/:id` — WebSocket; requires `WEB_ORIGIN` and ticket in the `Sec-WebSocket-Protocol` list. Sends initial `KOTH_SCOREBOARD` and subsequent `KOTH_TICK_UPDATE` events.
@@ -30,4 +34,4 @@ The isolated database used for these checks is not the existing development or p
 
 ## Current limits
 
-The approved CF-501 scope does not grant all participants network access to the shared target; existing VPN grants remain per lab owner. The SLA read uses `/proc/net/tcp` through a command inside the target container, so a player with root could tamper with that command; CF-503's anti-sabotage work should harden this trust boundary. Service auto-repair remains CF-502.
+The shared VPN grant is installed only once the match starts, lasts until match end, and is removed with the instance or on expiry. Players need an existing VPN peer; the arena page shows when access is not ready. The app does not include a production KotH target image or a published KotH room; organizers must provision those before a real match. The SLA read uses `/proc/net/tcp` through a command inside the target container, so a player with root could tamper with that command; CF-503's anti-sabotage work should harden this trust boundary. Service auto-repair remains CF-502.

@@ -8,11 +8,15 @@ import { requireRole } from '../../middleware/authorize.js';
 import {
   consumeScoreboardTicket,
   createMatch,
+  createLobby,
   creditTick,
   dueTicks,
+  getArena,
   getScoreboard,
   issueScoreboardTicket,
+  joinArena,
   kothEventChannel,
+  listArenas,
   readScoreboard,
   requireRunnerToken,
 } from './koth.service.js';
@@ -22,6 +26,33 @@ const matchBody = z.object({ roomId: id, instanceId: id, userIds: z.array(id).mi
 const tickBody = z.object({ king: z.string().max(50), healthy: z.boolean() });
 
 export const kothRoutes: FastifyPluginAsync = async (app) => {
+  app.get('/matches', { preHandler: [authenticate] }, async (request, reply) =>
+    reply
+      .header('Cache-Control', 'private, no-store')
+      .send({ success: true, data: await listArenas(request.user!.sub) }),
+  );
+  app.post(
+    '/lobbies',
+    { preHandler: [authenticate, requireRole(['org_admin', 'superadmin'])] },
+    async (request, reply) => {
+      const body = z.object({ roomId: id, instanceId: id }).parse(request.body);
+      return reply
+        .code(201)
+        .send({ success: true, data: await createLobby(body, request.user!.sub) });
+    },
+  );
+  app.get('/matches/:id', { preHandler: [authenticate] }, async (request, reply) => {
+    const { id: matchId } = z.object({ id }).parse(request.params);
+    return reply
+      .header('Cache-Control', 'private, no-store')
+      .send({ success: true, data: await getArena(matchId, request.user!.sub) });
+  });
+  app.post('/matches/:id/join', { preHandler: [authenticate] }, async (request, reply) => {
+    const { id: matchId } = z.object({ id }).parse(request.params);
+    return reply
+      .header('Cache-Control', 'private, no-store')
+      .send({ success: true, data: await joinArena(matchId, request.user!.sub) });
+  });
   app.post(
     '/matches',
     { preHandler: [authenticate, requireRole(['org_admin', 'superadmin'])] },

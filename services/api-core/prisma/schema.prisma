@@ -469,6 +469,7 @@ model KothMatch {
   instanceId String   @unique @map("instance_id") @db.Uuid
   startsAt   DateTime @map("starts_at") @db.Timestamptz
   endsAt     DateTime @map("ends_at") @db.Timestamptz
+  status     String   @default("live") @db.VarChar(16)
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   room         Room              @relation(fields: [roomId], references: [id], onDelete: Restrict)

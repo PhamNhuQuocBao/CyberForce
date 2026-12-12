@@ -58,7 +58,10 @@ export async function syncVpnAccess(userId: string) {
     orderBy: { createdAt: 'desc' },
     select: { id: true, ipAddress: true, expiresAt: true },
   });
-  if (!lab) return;
+  if (!lab) {
+    await syncActiveKothAccess(userId);
+    return;
+  }
   if (!validTargetIp(lab.ipAddress)) {
     throw new AuthError(503, 'Địa chỉ máy lab không hợp lệ.', 'VPN_ACCESS_UNAVAILABLE');
   }
@@ -72,7 +75,15 @@ export async function syncVpnAccess(userId: string) {
     if (!stillRunning) await networkRequest(lab.id, 'DELETE');
   } catch (error) {
     try {
-      await networkRequest(lab.id, 'DELETE');
+      const activeKoth = await prisma.kothMatch.findFirst({
+        where: {
+          instanceId: lab.id,
+          status: { in: ['scheduled', 'live'] },
+          endsAt: { gt: new Date() },
+        },
+        select: { id: true },
+      });
+      if (!activeKoth) await networkRequest(lab.id, 'DELETE');
     } catch (cleanupError) {
       console.error('VPN access cleanup failed:', cleanupError);
     }
@@ -82,5 +93,73 @@ export async function syncVpnAccess(userId: string) {
       'Quyền truy cập VPN vào máy lab chưa sẵn sàng.',
       'VPN_ACCESS_UNAVAILABLE',
     );
+  }
+  await syncActiveKothAccess(userId);
+}
+
+async function syncActiveKothAccess(userId: string) {
+  const matches = await prisma.kothMatch.findMany({
+    where: {
+      status: { in: ['scheduled', 'live'] },
+      startsAt: { lte: new Date() },
+      endsAt: { gt: new Date() },
+      participants: { some: { userId } },
+    },
+    select: { id: true },
+  });
+  for (const match of matches) await syncKothVpnAccess(userId, match.id);
+}
+
+export async function syncKothVpnAccess(userId: string, matchId: string) {
+  const match = await prisma.kothMatch.findUnique({
+    where: { id: matchId },
+    select: {
+      status: true,
+      startsAt: true,
+      endsAt: true,
+      instanceId: true,
+      participants: { where: { userId }, select: { userId: true } },
+    },
+  });
+  if (
+    !match ||
+    match.participants.length === 0 ||
+    !['scheduled', 'live'].includes(match.status) ||
+    match.startsAt > new Date() ||
+    match.endsAt <= new Date()
+  )
+    return false;
+  const [peer, lab] = await Promise.all([
+    prisma.vpnPeer.findUnique({ where: { userId }, select: { ipAddress: true } }),
+    prisma.labInstance.findUnique({
+      where: { id: match.instanceId },
+      select: { ipAddress: true, status: true, expiresAt: true },
+    }),
+  ]);
+  if (
+    !peer ||
+    !lab ||
+    lab.status !== 'running' ||
+    lab.expiresAt <= new Date() ||
+    !validTargetIp(lab.ipAddress)
+  )
+    return false;
+  try {
+    await networkRequest(match.instanceId, 'POST');
+    await internalRequest(
+      `${env.VPN_GATEWAY_URL.replace(/\/$/, '')}/v1/access/${match.instanceId}/participants/${userId}`,
+      env.VPN_GATEWAY_TOKEN,
+      'PUT',
+      {
+        userId,
+        peerIp: peer.ipAddress,
+        targetIp: lab.ipAddress,
+        expiresAt: match.endsAt.toISOString(),
+      },
+    );
+    return true;
+  } catch (error) {
+    console.error('KotH VPN access sync failed:', error);
+    throw new AuthError(503, 'Quyền VPN vào trận KotH chưa sẵn sàng.', 'KOTH_VPN_UNAVAILABLE');
   }
 }

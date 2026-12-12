@@ -12,11 +12,13 @@ export function SplitPaneWorkspace({
   room,
   userId,
   accessToken,
+  canOrganize,
   onCompleted,
 }: {
   room: RoomDetail;
   userId: string;
   accessToken: string;
+  canOrganize?: boolean;
   onCompleted: (result: SubmissionResult) => void;
 }) {
   const storageKey = `cf-room-v1:${userId}:${room.id}`;
@@ -212,7 +214,12 @@ export function SplitPaneWorkspace({
                     </Button>
                   )}
                 </div>
-                <LabWorkspace slug={room.slug} accessToken={accessToken} />
+                <LabWorkspace
+                  slug={room.slug}
+                  accessToken={accessToken}
+                  roomId={room.id}
+                  canOrganize={canOrganize && room.roomType === 'koth'}
+                />
               </div>
             </Panel>
           </>

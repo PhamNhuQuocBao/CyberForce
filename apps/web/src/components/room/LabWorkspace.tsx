@@ -1,12 +1,24 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { ApiError, roomsApi, type LabSession } from '@/lib/api';
+import { ApiError, kothApi, roomsApi, type LabSession } from '@/lib/api';
 import { WebTerminal } from './WebTerminal';
 import { GuacamoleViewer } from './GuacamoleViewer';
 
-export function LabWorkspace({ slug, accessToken }: { slug: string; accessToken: string }) {
+export function LabWorkspace({
+  slug,
+  accessToken,
+  roomId,
+  canOrganize = false,
+}: {
+  slug: string;
+  accessToken: string;
+  roomId: string;
+  canOrganize?: boolean;
+}) {
+  const router = useRouter();
   const [lab, setLab] = useState<LabSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -77,6 +89,19 @@ export function LabWorkspace({ slug, accessToken }: { slug: string; accessToken:
       setBusy(false);
     }
   };
+  const openKoth = async () => {
+    if (!lab) return;
+    setBusy(true);
+    setError('');
+    try {
+      const { data } = await kothApi.createLobby(roomId, lab.instanceId, accessToken);
+      router.push(`/arena/${data.id}`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Không thể mở phòng KotH.');
+    } finally {
+      setBusy(false);
+    }
+  };
   const seconds = lab
     ? Math.max(0, Math.ceil((new Date(lab.expiresAt).getTime() - clock) / 1000))
     : 0;
@@ -134,6 +159,11 @@ export function LabWorkspace({ slug, accessToken }: { slug: string; accessToken:
               </Button>
             </div>
           </div>
+          {canOrganize && lab.status === 'running' && seconds > 0 && (
+            <Button disabled={busy} onClick={() => void openKoth()}>
+              Mở phòng KotH
+            </Button>
+          )}
           {lab.status === 'running' && seconds > 0 && (
             <>
               <div className="flex gap-2" role="tablist" aria-label="Công cụ thực hành">
