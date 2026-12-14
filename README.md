@@ -239,60 +239,40 @@ Là một nền tảng huấn luyện tấn công mạng thực hành, an toàn 
 
 ## 📁 Cấu trúc Thư mục Dự án (Project Structure)
 
-Dự án được tổ chức khoa học theo nguyên tắc tách bạch trách nhiệm (*Separation of Concerns*):
+Dự án được nhóm theo mã nguồn, vận hành, kiểm thử và tài liệu:
 
 ```text
 CyberForge/
-├── .agents/                        # Trợ lý AI và hệ thống Rules tự động (AG Kit)
-│   ├── agent/                      # Định nghĩa các Persona (frontend, docs, security...)
-│   ├── memory/                     # Bộ nhớ dự án và quyết định kiến trúc lâu dài
-│   ├── rules/                      # Quy tắc cốt lõi (Core protocol, code rules, routing)
-│   ├── skills/                     # Kỹ năng nghiệp vụ chuyên biệt
-│   └── workflows/                  # Kịch bản tự động hóa (/plan, /create, /verify...)
-├── docs/                           # Trung tâm Tài liệu Kỹ thuật Toàn diện
-│   ├── 01-product/                 # PRD, Tầm nhìn, Yêu cầu Nghiệp vụ (What & Why)
-│   │   └── PRD_CYBERFORCE.md
-│   ├── 02-architecture/            # Thiết kế Kỹ thuật TDD, Sơ đồ, Schema CSDL (How)
-│   │   └── TDD_CYBERFORCE.md
-│   ├── 03-guidelines/              # Quy chuẩn Git, Branching, Commit Standards
-│   │   └── GIT_GUIDELINES.md
-│   ├── 04-reports/                 # Báo cáo kỹ thuật, đo đạc hiệu năng
-│   ├── 05-epics/                   # Đặc tả chi tiết 8 Epics chức năng (US & Gherkin)
-│   │   ├── EPIC_01_IDENTITY_PROFILES_RBAC.md
-│   │   ├── EPIC_02_LEARNING_PATHS_ROOMS.md
-│   │   ├── EPIC_03_EPHEMERAL_CLOUD_LAB.md
-│   │   ├── EPIC_04_VPN_ACCESS_GATEWAY.md
-│   │   ├── EPIC_05_CTF_KOTH_ARENA.md
-│   │   ├── EPIC_06_PRACTICAL_EXAMS_CERTIFICATES.md
-│   │   ├── EPIC_07_GAMIFICATION_STREAKS_SKILL_RADAR.md
-│   │   └── EPIC_08_LAB_CREATOR_STUDIO_ANALYTICS.md
-│   ├── 06-user-flow/               # Luồng Trải nghiệm Người dùng Chi tiết (Mermaid)
-│   │   ├── EPIC_01_USER_FLOW_IDENTITY_PROFILES_RBAC.md
-│   │   ├── EPIC_02_USER_FLOW_LEARNING_PATHS_ROOMS.md
-│   │   ├── EPIC_03_USER_FLOW_CLOUD_LAB.md
-│   │   ├── EPIC_04_USER_FLOW_VPN_GATEWAY.md
-│   │   ├── EPIC_05_USER_FLOW_CTF_KOTH.md
-│   │   ├── EPIC_06_USER_FLOW_CAPSTONE_EXAMS_CERTIFICATES.md
-│   │   ├── EPIC_07_USER_FLOW_GAMIFICATION_STREAKS.md
-│   │   └── EPIC_08_USER_FLOW_CREATOR_STUDIO_ANALYTICS.md
-│   └── 07-wireframes/              # Bản vẽ Wireframe Kiến trúc Giao diện Chi tiết (Low-Fi HUD)
-│       ├── EPIC_01_WIREFRAMES_IDENTITY_PROFILES_RBAC.md
-│       ├── EPIC_02_WIREFRAMES_LEARNING_PATHS_ROOMS.md
-│       ├── EPIC_03_WIREFRAMES_CLOUD_LAB.md
-│       ├── EPIC_04_WIREFRAMES_VPN_GATEWAY.md
-│       ├── EPIC_05_WIREFRAMES_CTF_KOTH.md
-│       ├── EPIC_06_WIREFRAMES_CAPSTONE_EXAMS_CERTIFICATES.md
-│       ├── EPIC_07_WIREFRAMES_GAMIFICATION_STREAKS.md
-│       └── EPIC_08_WIREFRAMES_CREATOR_STUDIO_ANALYTICS.md
-├── docker-compose.yml              # Cấu hình khởi chạy cụm dịch vụ phụ trợ cục bộ
-└── README.md                       # Tài liệu tổng quan dự án (Bản bạn đang đọc)
+├── apps/web/                 # Giao diện Next.js và tài nguyên công khai
+├── services/                 # API Core, Orchestrator, VPN, KotH, ký chứng chỉ
+├── infra/                    # Image, cấu hình và hạ tầng hỗ trợ
+├── scripts/                  # Lệnh phát triển và kiểm thử
+├── tests/e2e/                # Kiểm thử trình duyệt tự động
+├── prompts/                  # Prompt phục vụ tài liệu và thiết kế
+├── docs/
+│   ├── 01-product/           # PRD và roadmap
+│   ├── 02-architecture/      # Thiết kế kỹ thuật
+│   ├── 03-guidelines/        # Quy chuẩn phát triển
+│   ├── 04-reports/           # Báo cáo và kết quả đánh giá
+│   ├── 05-epics/             # Epic và user story
+│   ├── 06-user-flow/         # Luồng người dùng
+│   ├── 07-wireframes/        # Wireframe và prompt UI
+│   ├── handoffs/             # Bàn giao theo giai đoạn
+│   ├── tasks/                # Task breakdown và kế hoạch CF-xxx
+│   └── testing/              # Checklist E2E theo vai trò
+├── .agents/                  # Quy tắc và kỹ năng trợ lý dự án
+├── DESIGN.md                 # Chuẩn thiết kế giao diện
+├── docker-compose.yml        # Stack chạy cục bộ
+└── README.md                 # Tổng quan và hướng dẫn sử dụng
 ```
 
 ---
 
 ## 📊 Tiến độ Triển khai Dự án (Implementation Progress & Milestones)
 
-Dự án hiện đang trong giai đoạn triển khai **Phase 1: Core MVP** theo tài liệu phân rã công việc [`task-breakdown.md`](task-breakdown.md):
+Dự án hiện đang trong giai đoạn triển khai **Phase 1: Core MVP** theo tài liệu phân rã công việc [`task-breakdown.md`](docs/tasks/task-breakdown.md):
+
+**Tiến độ sắp xếp tài liệu (14/12/2026):** Đã chuyển 18 kế hoạch CF và task breakdown vào [`docs/tasks/`](docs/tasks), hai checklist E2E vào [`docs/testing/`](docs/testing), PRD/roadmap vào [`docs/01-product/`](docs/01-product) và báo cáo UX vào [`docs/04-reports/`](docs/04-reports). Các đường dẫn tài liệu liên quan đã được cập nhật; mã nguồn, cấu hình và nội dung nghiệp vụ giữ nguyên.
 
 ### 🏁 Các Hạng mục Đã Hoàn thành (Completed Milestones)
 
@@ -358,7 +338,7 @@ DB/Redis trong container được kết nối bằng hostname `postgres`/`redis`
 
 Docker socket chỉ được mount vào container orchestrator. Entrypoint lấy GID socket rồi chạy daemon bằng user `app`; API gọi daemon bằng token nội bộ `ORCHESTRATOR_TOKEN`. Trước khi dùng ngoài local, đặt token riêng ít nhất 32 ký tự. Image target lab phải tồn tại sẵn trên Docker host và có tên `cyberforce/<name>:<tag>`; daemon không tự pull image target. Trang phòng học có nút Start/Stop/Gia hạn, Web Terminal xterm.js và Kali AttackBox qua Guacamole. Terminal sidecar dùng image Alpine đã được Compose chuẩn bị; phòng có câu hỏi `dynamic_hmac` được inject cờ theo phiên khi spawn target.
 
-Trang `/access/vpn` cấp một file cấu hình WireGuard riêng cho tài khoản đã đăng nhập. Private key chỉ được trả về khi tạo hoặc tạo lại; bảng `vpn_peers` và gateway chỉ giữ public key cùng IP. Đặt `VPN_ENDPOINT` thành host/cổng UDP mà máy học viên truy cập được và `VPN_GATEWAY_TOKEN` thành secret riêng ít nhất 32 ký tự trước khi dùng ngoài local. Gateway cần Linux host hỗ trợ WireGuard và quyền `NET_ADMIN` trong container. Dải `100.127.240.0/20` dành cho VPN, tách khỏi subnet lab. CF-402 chỉ mở route từ client tới target của phiên lab đang chạy thuộc chính tài khoản đó; gateway chặn mặc định, stop/reaper thu hồi quyền. Gateway restart xóa grant và API sẽ đồng bộ lại khi người dùng xem trạng thái VPN hoặc thao tác với lab. Trên Linux, đổi tên file vừa tải thành `cf-vpn.conf` rồi chạy `sudo wg-quick up ./cf-vpn.conf`. [Chi tiết chính sách và kiểm thử](cf-402-network-isolation.md).
+Trang `/access/vpn` cấp một file cấu hình WireGuard riêng cho tài khoản đã đăng nhập. Private key chỉ được trả về khi tạo hoặc tạo lại; bảng `vpn_peers` và gateway chỉ giữ public key cùng IP. Đặt `VPN_ENDPOINT` thành host/cổng UDP mà máy học viên truy cập được và `VPN_GATEWAY_TOKEN` thành secret riêng ít nhất 32 ký tự trước khi dùng ngoài local. Gateway cần Linux host hỗ trợ WireGuard và quyền `NET_ADMIN` trong container. Dải `100.127.240.0/20` dành cho VPN, tách khỏi subnet lab. CF-402 chỉ mở route từ client tới target của phiên lab đang chạy thuộc chính tài khoản đó; gateway chặn mặc định, stop/reaper thu hồi quyền. Gateway restart xóa grant và API sẽ đồng bộ lại khi người dùng xem trạng thái VPN hoặc thao tác với lab. Trên Linux, đổi tên file vừa tải thành `cf-vpn.conf` rồi chạy `sudo wg-quick up ./cf-vpn.conf`. [Chi tiết chính sách và kiểm thử](docs/tasks/cf-402-network-isolation.md).
 
 Nếu vận hành API với DB đã tồn tại ngoài Compose, áp dụng riêng SQL tạo bảng `services/api-core/prisma/sql/20261024_vpn_peers.sql` vào đúng DB trước khi chạy code mới; không reset DB. `db-init` local sẽ đồng bộ bảng mới bằng Prisma. Khóa gateway và danh sách peer được giữ trong volume `vpn_gateway_data` của Compose project.
 
@@ -403,15 +383,16 @@ Truy cập giao diện:
 
 Để tìm hiểu chi tiết về từng khía cạnh kỹ thuật, vui lòng tham khảo các tài liệu chuyên sâu:
 
+* **Tổng quan toàn diện hệ thống:** [CyberForce — Tài liệu tổng quan](docs/SYSTEM_OVERVIEW.md)
 * **Hướng dẫn kiểm thử thủ công theo vai trò:** [docs/USER_MANUAL_E2E.md](docs/USER_MANUAL_E2E.md)
-* **Tài liệu Yêu cầu Sản phẩm (PRD):** [`docs/01-product/PRD_CYBERFORCE.md`](file:///home/quocbao/Documents/University/ChuyenDe4/CyberForge/docs/01-product/PRD_CYBERFORCE.md)
-* **Tài liệu Thiết kế Kỹ thuật (TDD):** [`docs/02-architecture/TDD_CYBERFORCE.md`](file:///home/quocbao/Documents/University/ChuyenDe4/CyberForge/docs/02-architecture/TDD_CYBERFORCE.md)
-* **Kế hoạch Phân rã Công việc (Task Breakdown):** [`task-breakdown.md`](file:///home/quocbao/Documents/University/ChuyenDe4/CyberForge/task-breakdown.md)
-* **Chuẩn Thiết kế Giao diện (Design Spec):** [`DESIGN.md`](file:///home/quocbao/Documents/University/ChuyenDe4/CyberForge/DESIGN.md)
-* **Quy chuẩn Git & Quy trình Phát triển:** [`docs/03-guidelines/GIT_GUIDELINES.md`](file:///home/quocbao/Documents/University/ChuyenDe4/CyberForge/docs/03-guidelines/GIT_GUIDELINES.md)
-* **Thư viện Đặc tả 8 Epics:** [`docs/05-epics/`](file:///home/quocbao/Documents/University/ChuyenDe4/CyberForge/docs/05-epics/)
-* **Luồng Trải nghiệm Người dùng (User Flows):** [`docs/06-user-flow/`](file:///home/quocbao/Documents/University/ChuyenDe4/CyberForge/docs/06-user-flow/)
-* **Bản vẽ Wireframe Kiến trúc Giao diện:** [`docs/07-wireframes/`](file:///home/quocbao/Documents/University/ChuyenDe4/CyberForge/docs/07-wireframes/)
+* **Tài liệu Yêu cầu Sản phẩm (PRD):** [`docs/01-product/PRD_CYBERFORCE.md`](docs/01-product/PRD_CYBERFORCE.md)
+* **Tài liệu Thiết kế Kỹ thuật (TDD):** [`docs/02-architecture/TDD_CYBERFORCE.md`](docs/02-architecture/TDD_CYBERFORCE.md)
+* **Kế hoạch Phân rã Công việc (Task Breakdown):** [`task-breakdown.md`](docs/tasks/task-breakdown.md)
+* **Chuẩn Thiết kế Giao diện (Design Spec):** [`DESIGN.md`](DESIGN.md)
+* **Quy chuẩn Git & Quy trình Phát triển:** [`docs/03-guidelines/GIT_GUIDELINES.md`](docs/03-guidelines/GIT_GUIDELINES.md)
+* **Thư viện Đặc tả 8 Epics:** [`docs/05-epics/`](docs/05-epics)
+* **Luồng Trải nghiệm Người dùng (User Flows):** [`docs/06-user-flow/`](docs/06-user-flow)
+* **Bản vẽ Wireframe Kiến trúc Giao diện:** [`docs/07-wireframes/`](docs/07-wireframes)
 
 ---
 
@@ -452,7 +433,7 @@ Dự án được phân phối dưới giấy phép **MIT License**. Bạn đư�
 
 ### CF-501 KotH scoring backend
 
-The KotH runner is started by Docker Compose after the API is healthy. An organizer can create a 45-minute match with `POST /api/v1/koth/matches` using a running KotH lab instance they own and 4–10 user IDs. The runner checks `/root/king.txt` and listening ports 22/80 every 60 seconds, credits a valid king with 10 points, and broadcasts `KOTH_TICK_UPDATE` through `/ws/arena/koth/:id`. Participants request a one-use WebSocket ticket from `POST /api/v1/koth/matches/:id/scoreboard-ticket` and pass it as a WebSocket subprotocol. [Backend scope, API, and verification](cf-501-koth-tick-runner.md).
+The KotH runner is started by Docker Compose after the API is healthy. An organizer can create a 45-minute match with `POST /api/v1/koth/matches` using a running KotH lab instance they own and 4–10 user IDs. The runner checks `/root/king.txt` and listening ports 22/80 every 60 seconds, credits a valid king with 10 points, and broadcasts `KOTH_TICK_UPDATE` through `/ws/arena/koth/:id`. Participants request a one-use WebSocket ticket from `POST /api/v1/koth/matches/:id/scoreboard-ticket` and pass it as a WebSocket subprotocol. [Backend scope, API, and verification](docs/tasks/cf-501-koth-tick-runner.md).
 
 ### Capstone exam (CF-601)
 

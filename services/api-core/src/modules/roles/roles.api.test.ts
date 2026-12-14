@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../../app.js';
 import { prisma } from '../../lib/prisma.js';
@@ -15,6 +16,8 @@ describe('RBAC & Role Request Review API Contract Tests (US-01.04 / CF-105)', ()
 
   let adminUser: { id: string; email: string; username: string; role: string };
   let adminToken: string;
+  let nonAdminUsers: Array<{ id: string; email: string; username: string; role: string }>;
+  let nonAdminTokens: Array<{ role: string; token: string }>;
 
   beforeAll(async () => {
     app = buildApp();
@@ -61,6 +64,26 @@ describe('RBAC & Role Request Review API Contract Tests (US-01.04 / CF-105)', ()
       },
     });
     adminToken = generateTokens(adminUser).accessToken;
+
+    nonAdminUsers = await Promise.all(
+      (['creator', 'instructor'] as const).map((role) =>
+        prisma.user.create({
+          data: {
+            email: `${role}_${timestamp}@cyberforce.io`,
+            username: `${role}_${timestamp}`,
+            passwordHash: pwHash,
+            role,
+          },
+        }),
+      ),
+    );
+    nonAdminTokens = [
+      { role: 'student', token: studentToken },
+      ...nonAdminUsers.map((user) => ({
+        role: user.role,
+        token: generateTokens(user).accessToken,
+      })),
+    ];
   });
 
   afterAll(async () => {
@@ -77,7 +100,14 @@ describe('RBAC & Role Request Review API Contract Tests (US-01.04 / CF-105)', ()
     });
     await prisma.user.deleteMany({
       where: {
-        id: { in: [studentUser.id, secondStudentUser.id, adminUser.id] },
+        id: {
+          in: [
+            studentUser.id,
+            secondStudentUser.id,
+            adminUser.id,
+            ...nonAdminUsers.map((user) => user.id),
+          ],
+        },
       },
     });
     await app.close();
@@ -126,6 +156,26 @@ describe('RBAC & Role Request Review API Contract Tests (US-01.04 / CF-105)', ()
       });
 
       expect(res.statusCode).toBe(403);
+    });
+
+    it('GET requests and POST review should reject Student, Creator, and Instructor with 403', async () => {
+      for (const { role, token } of nonAdminTokens) {
+        const headers = { authorization: `Bearer ${token}` };
+        const list = await app.inject({
+          method: 'GET',
+          url: '/api/v1/admin/roles/requests',
+          headers,
+        });
+        expect(list.statusCode, `${role} list`).toBe(403);
+
+        const review = await app.inject({
+          method: 'POST',
+          url: '/api/v1/admin/roles/review',
+          headers,
+          payload: { requestId: randomUUID(), action: 'approve' },
+        });
+        expect(review.statusCode, `${role} review`).toBe(403);
+      }
     });
   });
 

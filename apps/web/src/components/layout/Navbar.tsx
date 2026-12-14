@@ -16,6 +16,7 @@ import { BecomeCreatorDialog } from '@/components/creator/BecomeCreatorDialog';
 import { ThemeToggle } from './ThemeToggle';
 import { VpnStatusBadge } from './VpnStatusBadge';
 import { rankRing } from '@/lib/rank-style';
+import { BrandLogo } from './BrandLogo';
 const links = [
   ['/paths', 'Lộ trình'],
   ['/#labs', 'Thực hành'],
@@ -51,8 +52,8 @@ export function Navbar() {
     <>
       <header className="sticky top-0 z-40 border-b bg-card">
         <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
-          <Link href="/" className="py-3 text-lg font-semibold tracking-tight">
-            CyberForce<span className="text-[#486B16] dark:text-primary">.</span>
+          <Link href="/" className="inline-flex items-center py-3 text-lg">
+            <BrandLogo />
           </Link>
           <nav aria-label="Điều hướng chính" className="hidden items-center gap-6 text-sm md:flex">
             {links.map(([href, label]) => (
