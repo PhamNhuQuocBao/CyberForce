@@ -1,5 +1,8 @@
 import { createHash } from 'node:crypto';
 import { PrismaClient, type SkillAxis } from '@prisma/client';
+import { caseTracks } from './seed-demo-cases.js';
+import { detailedCompetitions } from './seed-demo-competitions.js';
+import { demoExams } from './seed-demo-exams.js';
 
 // Persistent, additive content for local exploration. Never delete or update user data.
 const prisma = new PrismaClient();
@@ -349,6 +352,58 @@ const competitions = [
       ],
     ],
   },
+  {
+    slug: 'demo-cloud-review-cup',
+    title: 'Cloud Configuration Review Cup',
+    description: 'Thử thách đọc cấu hình IAM, container và CI từ tình huống mô phỏng.',
+    challenges: [
+      [
+        'Wildcard Resource',
+        'Policy S3 có Resource=*; tìm nguyên tắc cần áp dụng.',
+        100,
+        'CF{demo_least_privilege}',
+      ],
+      [
+        'Secret in Image',
+        'Dockerfile COPY .env vào image; xác định thao tác cần làm với khóa đã lộ.',
+        150,
+        'CF{demo_rotate_secret}',
+      ],
+      [
+        'Privileged Job',
+        'Job xử lý tài liệu bật privileged=true; tìm hướng giảm quyền.',
+        200,
+        'CF{demo_drop_privilege}',
+      ],
+      [
+        'Missing Build Gate',
+        'Pipeline build → deploy thiếu bước rà dependency.',
+        250,
+        'CF{demo_scan_before_deploy}',
+      ],
+    ],
+  },
+  {
+    slug: 'demo-forensics-cup',
+    title: 'Forensic Evidence Cup',
+    description: 'Thử thách bảo toàn chứng cứ, đồng bộ thời gian và đọc log Windows.',
+    challenges: [
+      [
+        'Matching Digest',
+        'Hash nguồn và bản sao khớp nhau; xác định thuộc tính được kiểm tra.',
+        100,
+        'CF{demo_integrity}',
+      ],
+      ['Timeline Offset', 'Ghép timestamp UTC và +07:00 về cùng chuẩn.', 150, 'CF{demo_utc}'],
+      [
+        'Live Memory',
+        'Máy đang bật; ưu tiên dữ liệu dễ mất trước khi tắt.',
+        200,
+        'CF{demo_volatile_evidence}',
+      ],
+      ['Windows Logon', 'Event ID 4624 biểu thị đăng nhập thành công.', 250, 'CF{demo_4624}'],
+    ],
+  },
 ] as const;
 
 async function main() {
@@ -360,11 +415,15 @@ async function main() {
   }
 
   let createdPaths = 0;
+  let createdModules = 0;
   let createdRooms = 0;
   let createdTasks = 0;
   let createdQuestions = 0;
   let createdEvents = 0;
   let createdChallenges = 0;
+  let createdExams = 0;
+  let createdExamTargets = 0;
+  let createdExamObjectives = 0;
 
   for (const [pathIndex, track] of tracks.entries()) {
     const pathSlug = `demo-${track.slug}`;
@@ -387,17 +446,18 @@ async function main() {
       createdPaths++;
     }
     const moduleId = stableId(`module:${pathSlug}`);
-    await prisma.module.upsert({
-      where: { id: moduleId },
-      update: {},
-      create: {
-        id: moduleId,
-        pathId: path.id,
-        title: 'Nền tảng và thực hành',
-        orderIndex: 1,
-        status: 'published',
-      },
-    });
+    if (!(await prisma.module.findUnique({ where: { id: moduleId } }))) {
+      await prisma.module.create({
+        data: {
+          id: moduleId,
+          pathId: path.id,
+          title: 'Nền tảng và thực hành',
+          orderIndex: 1,
+          status: 'published',
+        },
+      });
+      createdModules++;
+    }
 
     for (const [index, lesson] of track.lessons.entries()) {
       const slug = `${pathSlug}-${index + 1}`;
@@ -480,7 +540,194 @@ async function main() {
     }
   }
 
-  for (const event of competitions) {
+  for (const [trackIndex, track] of caseTracks.entries()) {
+    const pathSlug = `demo-case-${track.slug}`;
+    let path = await prisma.learningPath.findUnique({ where: { slug: pathSlug } });
+    if (!path) {
+      path = await prisma.learningPath.create({
+        data: {
+          id: stableId(`path:${pathSlug}`),
+          slug: pathSlug,
+          title: track.title,
+          description: track.description,
+          category: track.category,
+          difficultyLevel: track.difficulty,
+          estimatedHours: 6,
+          orderIndex: 200 + trackIndex,
+          isPublished: true,
+          status: 'published',
+        },
+      });
+      createdPaths++;
+    }
+
+    for (const [caseIndex, scenario] of track.cases.entries()) {
+      const moduleOrder = Math.floor(caseIndex / 2) + 1;
+      const moduleTitle = moduleOrder === 1 ? 'Quan sát và xác minh' : 'Đánh giá và ứng phó';
+      const moduleId = stableId(`module:${pathSlug}:${moduleOrder}`);
+      if (!(await prisma.module.findUnique({ where: { id: moduleId } }))) {
+        await prisma.module.create({
+          data: {
+            id: moduleId,
+            pathId: path.id,
+            title: moduleTitle,
+            orderIndex: moduleOrder,
+            status: 'published',
+          },
+        });
+        createdModules++;
+      }
+
+      const slug = `${pathSlug}-${caseIndex + 1}`;
+      let room = await prisma.room.findUnique({ where: { slug } });
+      if (!room) {
+        room = await prisma.room.create({
+          data: {
+            id: stableId(`room:${slug}`),
+            pathId: path.id,
+            moduleId,
+            moduleName: moduleTitle,
+            moduleOrder,
+            orderIndex: caseIndex + 1,
+            title: scenario.title,
+            slug,
+            description: scenario.context,
+            difficulty: track.difficulty,
+            roomType: 'walkthrough',
+            targetTemplateSpec: {},
+            isFree: true,
+            pointsReward: 120,
+            estimatedMinutes: 35,
+            requiredForCapstone: false,
+            publishedAt: new Date(),
+            status: 'published',
+          },
+        });
+        createdRooms++;
+      }
+
+      const tasks = [
+        {
+          key: 'observe',
+          title: 'Đọc chứng cứ',
+          content: `## Tình huống\n\n${scenario.context}\n\n## Chứng cứ mô phỏng\n\n\`\`\`text\n${scenario.evidence}\n\`\`\`\n\nGhi lại trường hoặc sự kiện hỗ trợ câu trả lời. Dữ liệu là giả lập; các địa chỉ IP dùng dải dành cho tài liệu.`,
+          question: scenario.observation,
+          answer: scenario.observationAnswer,
+          hint: 'Tìm trực tiếp trong khối chứng cứ: tên trường, giá trị hoặc quan hệ giữa các dòng.',
+        },
+        {
+          key: 'decide',
+          title: 'Đưa ra quyết định',
+          content: `## Bối cảnh quyết định\n\n${scenario.context}\n\nDựa trên chứng cứ ở task trước, chọn kiểm soát hoặc bước xác minh phù hợp. Giải thích lựa chọn trước khi nộp.\n\n## Bài học rút ra\n\n${scenario.takeaway}`,
+          question: scenario.decision,
+          answer: scenario.decisionAnswer,
+          hint: 'Ưu tiên kiểm soát giải quyết đúng nguyên nhân và có thể kiểm chứng được.',
+        },
+      ];
+
+      for (const [taskIndex, item] of tasks.entries()) {
+        const taskId = stableId(`task:${slug}:${item.key}`);
+        if (!(await prisma.task.findUnique({ where: { id: taskId } }))) {
+          await prisma.task.create({
+            data: {
+              id: taskId,
+              roomId: room.id,
+              taskOrder: taskIndex + 1,
+              title: item.title,
+              contentMdx: item.content,
+              skillTags: [track.skill],
+              status: 'published',
+            },
+          });
+          createdTasks++;
+        }
+        const questionId = stableId(`question:${slug}:${item.key}`);
+        if (!(await prisma.question.findUnique({ where: { id: questionId } }))) {
+          await prisma.question.create({
+            data: {
+              id: questionId,
+              taskId,
+              questionText: item.question,
+              answerHash: answerHash(item.answer),
+              flagType: 'static',
+              hintTiers: [
+                { tier: 1, content: item.hint },
+                {
+                  tier: 2,
+                  content: `Đáp án gồm ${item.answer.length} ký tự (không tính khoảng trắng đầu/cuối).`,
+                },
+              ],
+              pointsReward: 60,
+              status: 'published',
+            },
+          });
+          createdQuestions++;
+        }
+      }
+    }
+  }
+
+  for (const blueprint of demoExams) {
+    const path = await prisma.learningPath.findUniqueOrThrow({
+      where: { slug: blueprint.pathSlug },
+    });
+    let exam = await prisma.exam.findUnique({ where: { slug: blueprint.slug } });
+    if (!exam) {
+      exam = await prisma.exam.create({
+        data: {
+          id: stableId(`exam:${blueprint.slug}`),
+          pathId: path.id,
+          slug: blueprint.slug,
+          title: blueprint.title,
+          description: blueprint.description,
+          durationHours: blueprint.durationHours,
+          passingScore: blueprint.passingScore,
+          isPublished: false,
+        },
+      });
+      createdExams++;
+    }
+    for (const [targetIndex, target] of blueprint.targets.entries()) {
+      if (
+        !(await prisma.examTarget.findUnique({
+          where: { examId_name: { examId: exam.id, name: target.name } },
+        }))
+      ) {
+        await prisma.examTarget.create({
+          data: {
+            id: stableId(`exam-target:${blueprint.slug}:${target.name}`),
+            examId: exam.id,
+            name: target.name,
+            image: target.image,
+            orderIndex: targetIndex + 1,
+          },
+        });
+        createdExamTargets++;
+      }
+    }
+    for (const [objectiveIndex, objective] of blueprint.objectives.entries()) {
+      const id = stableId(`exam-objective:${blueprint.slug}:${objectiveIndex}`);
+      if (await prisma.examObjective.findUnique({ where: { id } })) continue;
+      const target = await prisma.examTarget.findUniqueOrThrow({
+        where: { examId_name: { examId: exam.id, name: objective.targetName } },
+      });
+      await prisma.examObjective.create({
+        data: {
+          id,
+          examId: exam.id,
+          targetId: target.id,
+          title: objective.title,
+          description: objective.description,
+          points: objective.points,
+          answerHash: `sha256:${answerHash(objective.flag)}`,
+          orderIndex: objectiveIndex + 1,
+        },
+      });
+      createdExamObjectives++;
+    }
+  }
+
+  for (const event of [...competitions, ...detailedCompetitions]) {
     let competition = await prisma.ctfEvent.findUnique({ where: { slug: event.slug } });
     if (!competition) {
       competition = await prisma.ctfEvent.create({
@@ -496,7 +743,10 @@ async function main() {
       });
       createdEvents++;
     }
-    for (const [index, [title, description, points, flag]] of event.challenges.entries()) {
+    for (const [index, challenge] of event.challenges.entries()) {
+      const [title, description, points, flag] = Array.isArray(challenge)
+        ? challenge
+        : [challenge.title, challenge.description, challenge.points, challenge.flag];
       const id = stableId(`ctf-challenge:${event.slug}:${index}`);
       if (await prisma.ctfChallenge.findUnique({ where: { id } })) continue;
       await prisma.ctfChallenge.create({
@@ -517,13 +767,24 @@ async function main() {
   console.info(
     JSON.stringify({
       createdPaths,
+      createdModules,
       createdRooms,
       createdTasks,
       createdQuestions,
       createdEvents,
       createdChallenges,
-      totalPaths: tracks.length,
-      totalRooms: tracks.reduce((sum, track) => sum + track.lessons.length, 0),
+      createdExams,
+      createdExamTargets,
+      createdExamObjectives,
+      totalPaths: tracks.length + caseTracks.length,
+      totalRooms:
+        tracks.reduce((sum, track) => sum + track.lessons.length, 0) +
+        caseTracks.reduce((sum, track) => sum + track.cases.length, 0),
+      totalEvents: competitions.length + detailedCompetitions.length,
+      totalChallenges:
+        competitions.reduce((sum, event) => sum + event.challenges.length, 0) +
+        detailedCompetitions.reduce((sum, event) => sum + event.challenges.length, 0),
+      totalExams: demoExams.length,
     }),
   );
 }

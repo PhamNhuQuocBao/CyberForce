@@ -974,6 +974,43 @@ export const pathsApi = {
   },
 };
 
+export interface RoomCatalogItem {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  difficulty: string;
+  roomType: 'walkthrough' | 'challenge';
+  estimatedMinutes: number;
+  pointsReward: number;
+  isFree: boolean;
+  hasLab: boolean;
+  path: { slug: string; title: string } | null;
+}
+
+export const roomCatalogApi = {
+  list(
+    params: {
+      search?: string;
+      difficulty?: string;
+      type?: 'walkthrough' | 'challenge';
+      hasLab?: boolean;
+      free?: boolean;
+      page?: number;
+      pageSize?: number;
+    } = {},
+  ) {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== '') search.set(key, String(value));
+    }
+    return request<{
+      success: true;
+      data: { items: RoomCatalogItem[]; page: number; pageSize: number; total: number };
+    }>(`/rooms?${search}`);
+  },
+};
+
 export interface RoomDetail {
   id: string;
   slug: string;

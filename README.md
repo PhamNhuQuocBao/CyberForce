@@ -1,5 +1,3 @@
-> **Thiết kế UI/UX hiện hành (2026-10-13):** [Modern Minimal v3](DESIGN.md), [wireframe](docs/07-wireframes/modern-minimal/README.md) và [gói prompt Stitch](docs/07-wireframes/modern-minimal/STITCH.md) là nguồn thiết kế. Web desktop là ưu tiên. Một số route đã dùng style mới; [ma trận hiện trạng](docs/07-wireframes/modern-minimal/IMPLEMENTATION-STATUS.md) phân biệt phần đã triển khai và ý tưởng. Các đoạn Neo-Brutalism/Tactical HUD còn lại chỉ là lịch sử dự án.
-
 # 🛡️ CyberForce (CyberForge)
 
 > **Next-Generation Cloud Cyber Range, Hands-on Security Training & Verifiable Digital Certification Platform**  
@@ -393,70 +391,8 @@ Truy cập giao diện:
 * **Thư viện Đặc tả 8 Epics:** [`docs/05-epics/`](docs/05-epics)
 * **Luồng Trải nghiệm Người dùng (User Flows):** [`docs/06-user-flow/`](docs/06-user-flow)
 * **Bản vẽ Wireframe Kiến trúc Giao diện:** [`docs/07-wireframes/`](docs/07-wireframes)
-
----
-
-## 🤝 Quy chuẩn Đóng góp & Phát triển GitFlow (Contributing & Git Guidelines)
-
-Chúng tôi luôn chào đón sự đóng góp của cộng đồng an ninh mạng và các nhà phát triển mã nguồn mở! Vui lòng tuân thủ nghiêm ngặt các quy tắc sau:
-
-### ⚠️ QUY TẮC BẮT BUỘC VỀ GIT (STRICT GITFLOW RULE)
-> 🔴 **TUYỆT ĐỐI KHÔNG PUSH TRỰC TIẾP LÊN NHÁNH `main`:**
-> Dù là thay đổi lớn, nhỏ, sửa lỗi chính tả hay cập nhật tài liệu, **bắt buộc phải tạo branch riêng** theo quy chuẩn (`feature/CF-xxx-...`, `docs/...`, `fix/...`) và tạo Pull Request để review trước khi merge vào `main`.
-
-1. **Quy chuẩn Đặt tên Nhánh (Branching Model):**
-   - `main`: Nhánh production ổn định, chỉ nhận code thông qua Pull Request được phê duyệt.
-   - `feature/CF-<id>-<kebab-case>`: Nhánh phát triển tính năng mới theo mã ticket (Ví dụ: `feature/CF-101-oauth2-auth`).
-   - `fix/CF-<id>-<kebab-case>`: Nhánh sửa lỗi.
-   - `docs/<description>`: Nhánh cập nhật tài liệu, PRD, spec.
-2. **Quy chuẩn Thông điệp Commit (Conventional Commits):**
-   - Cú pháp: `<type>(<scope>): <short summary>`
-   - Ví dụ: `feat(auth): CF-101 implement 1-click OAuth2 authentication with PKCE`
-3. **Quy chuẩn Thiết kế Giao diện (Modern Minimal v3):**
-   - Theo [DESIGN.md](DESIGN.md) và [gói Stitch](docs/07-wireframes/modern-minimal/STITCH.md): light mặc định, navy `#212C42`, electric lime `#A3EA2A`, Inter + JetBrains Mono, control bo 4px, panel bo 8px.
-   - Dùng trạng thái và dữ liệu do backend xác nhận; không thêm telemetry, terminal hoặc thành tích giả để trang trí.
-
 ---
 
 ## 📄 Giấy phép (License)
 
 Dự án được phân phối dưới giấy phép **MIT License**. Bạn được toàn quyền sử dụng, nghiên cứu và phát triển cho mục đích giáo dục và thương mại. Chi tiết xem tại tệp `LICENSE`.
-
----
-
-<div align="center">
-
-**Forging Elite Defenders & Ethical Hackers — One Flag at a Time.**  
-*Xây dựng bởi Đội ngũ Kỹ thuật & Nghiên cứu An toàn Thông tin CyberForce.*
-
-</div>
-
-### CF-501 KotH scoring backend
-
-The KotH runner is started by Docker Compose after the API is healthy. An organizer can create a 45-minute match with `POST /api/v1/koth/matches` using a running KotH lab instance they own and 4–10 user IDs. The runner checks `/root/king.txt` and listening ports 22/80 every 60 seconds, credits a valid king with 10 points, and broadcasts `KOTH_TICK_UPDATE` through `/ws/arena/koth/:id`. Participants request a one-use WebSocket ticket from `POST /api/v1/koth/matches/:id/scoreboard-ticket` and pass it as a WebSocket subprotocol. [Backend scope, API, and verification](docs/tasks/cf-501-koth-tick-runner.md).
-
-### Capstone exam (CF-601)
-
-An admin can create and publish a practical exam with `POST /api/v1/admin/exams` (admin bearer token). Example payload:
-
-```json
-{
-  "pathId": "00000000-0000-0000-0000-000000000000",
-  "slug": "sample-capstone",
-  "title": "Sample Capstone",
-  "durationHours": 6,
-  "passingScore": 80,
-  "targets": [
-    { "name": "web", "image": "cyberforce/exam-web:1" },
-    { "name": "db", "image": "cyberforce/exam-db:1" }
-  ],
-  "objectives": [
-    { "targetName": "web", "title": "Web access", "description": "Find the web flag", "points": 50, "flag": "flag{example-web}" },
-    { "targetName": "db", "title": "Database access", "description": "Find the database flag", "points": 50, "flag": "flag{example-db}" }
-  ]
-}
-```
-
-The API stores SHA-256 hashes of admin-supplied flags. Replace the example path UUID, images and flags with deployed exam content. Learners must enroll in the published path, solve every question in each published room marked `requiredForCapstone`, and configure VPN before starting. Each exam allocates 2–4 targets on one isolated network, grants only that learner's VPN peer access to those target IPs, and ends after 6, 12 or 24 hours. Results remain separate from learning EXP. A learner can retry the same exam after 14 days. `/exams` and `/exams/[slug]` show eligibility and the dedicated workspace.
-
-For an existing database outside Compose, review and apply [`20261030_capstone_exams.sql`](services/api-core/prisma/sql/20261030_capstone_exams.sql) before starting the new API. Compose's `db-init` runs Prisma schema sync and the partial unique active-session index. Do not run the full SQL migration after `db push`. The API sweep retries range cleanup every 30 seconds. No production exam images are included in this repository.

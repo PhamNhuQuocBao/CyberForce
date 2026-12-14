@@ -1,7 +1,8 @@
 'use client';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, Flame, Menu } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { ChevronDown, Flame, Loader2, Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -19,19 +20,22 @@ import { rankRing } from '@/lib/rank-style';
 import { BrandLogo } from './BrandLogo';
 const links = [
   ['/paths', 'Lộ trình'],
-  ['/#labs', 'Thực hành'],
+  ['/practice', 'Thực hành'],
   ['/arena', 'Thi đấu'],
   ['/exams', 'Kỳ thi'],
-  ['/#certs', 'Chứng chỉ'],
+  ['/certificates', 'Chứng chỉ'],
 ];
 export function Navbar() {
+  const pathname = usePathname();
   const { user, accessToken, isAuthenticated, logout } = useAuthStore();
   const [isCreatorDialogOpen, setIsCreatorDialogOpen] = useState(false);
+  const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
+  useEffect(() => setNavigatingTo(null), [pathname]);
   const timezone = user?.timezone ?? 'Asia/Ho_Chi_Minh';
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: timezone,
@@ -51,6 +55,12 @@ export function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b bg-card">
+        {navigatingTo && (
+          <div
+            className="absolute inset-x-0 bottom-0 h-0.5 animate-pulse bg-primary"
+            aria-hidden="true"
+          />
+        )}
         <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
           <Link href="/" className="inline-flex items-center py-3 text-lg">
             <BrandLogo />
@@ -60,9 +70,17 @@ export function Navbar() {
               <Link
                 key={href}
                 href={href}
+                onClick={() => {
+                  if (pathname !== href) setNavigatingTo(href);
+                }}
                 className="py-3 text-muted-foreground hover:text-foreground"
               >
-                {label}
+                <span className="inline-flex items-center gap-1.5">
+                  {navigatingTo === href && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  )}
+                  {label}
+                </span>
               </Link>
             ))}
           </nav>
@@ -163,7 +181,17 @@ export function Navbar() {
               <DropdownMenuContent align="end">
                 {links.map(([href, label]) => (
                   <DropdownMenuItem asChild key={href}>
-                    <Link href={href}>{label}</Link>
+                    <Link
+                      href={href}
+                      onClick={() => {
+                        if (pathname !== href) setNavigatingTo(href);
+                      }}
+                    >
+                      {navigatingTo === href && (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                      )}
+                      {label}
+                    </Link>
                   </DropdownMenuItem>
                 ))}
                 {!isAuthenticated && (
@@ -182,6 +210,9 @@ export function Navbar() {
           </div>
         </div>
       </header>
+      <span className="sr-only" role="status" aria-live="polite">
+        {navigatingTo ? 'Đang chuyển trang…' : ''}
+      </span>
       <BecomeCreatorDialog
         isOpen={isCreatorDialogOpen}
         onClose={() => setIsCreatorDialogOpen(false)}

@@ -3,6 +3,7 @@ import { authenticate } from '../../middleware/authenticate.js';
 import { assertNoActiveExam } from '../exams/exams.service.js';
 import { pathSlugParamSchema } from '../paths/paths.schemas.js';
 import { getRoom } from './rooms.service.js';
+import { listRooms, roomCatalogQuerySchema } from './rooms.catalog.js';
 import { downloadPublishedAttachment } from '../creator/creator.storage.js';
 import { z } from 'zod';
 import { extendLab, spawnLab, stopLab } from './lab.service.js';
@@ -18,6 +19,12 @@ import {
 } from './lab.terminal.js';
 
 export const roomsRoutes: FastifyPluginAsync = async (app) => {
+  app.get('/', async (request, reply) => {
+    const query = roomCatalogQuerySchema.parse(request.query);
+    return reply
+      .header('Cache-Control', 'public, max-age=60')
+      .send({ success: true, data: await listRooms(query) });
+  });
   app.get(
     '/:slug/attachments/:fileId',
     { preHandler: [authenticate, async (request) => assertNoActiveExam(request.user!.sub)] },
