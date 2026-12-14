@@ -1,5 +1,7 @@
 # Hiện trạng màn hình và giới hạn dữ liệu
 
+> Bảng dưới đây là ảnh chụp hiện trạng ngày 13/10/2026. Để viết prompt Stitch theo source mới hơn, xem [STITCH-A-Z.md](STITCH-A-Z.md) và kiểm tra lại code hiện tại; không dùng bảng này để kết luận tính năng ngày 21/11/2026.
+
 Cập nhật 2026-10-13. Bảng này phân biệt route/UI đang có với thiết kế để đưa vào Stitch. “Đã có” chỉ có nghĩa là route và luồng tương ứng tồn tại trong repo; không xác nhận tất cả trạng thái thiết kế đã được nghiệm thu.
 
 | Nhóm | Màn hình hiện có | Giới hạn khi tạo UI |

@@ -26,6 +26,7 @@ export CF_E2E_WEB_URL="$WEB_ORIGIN"
 cert_dir="$(mktemp -d)"
 mkdir -p "$cert_dir/public"
 openssl req -x509 -newkey rsa:4096 -nodes -keyout "$cert_dir/key.pem" -out "$cert_dir/public/ca.crt" -subj '/CN=CF-903 E2E CA' -days 1 >/dev/null 2>&1
+cp "$cert_dir/public/ca.crt" "$cert_dir/public/${CERT_SIGNING_KEY_ID:-cyberforce-dev-ca-2026}.crt"
 openssl pkcs12 -export -inkey "$cert_dir/key.pem" -in "$cert_dir/public/ca.crt" -out "$cert_dir/ca.p12" -passout pass:cf903-e2e-password
 chmod 644 "$cert_dir/ca.p12"
 export CERT_P12_FILE="$cert_dir/ca.p12"

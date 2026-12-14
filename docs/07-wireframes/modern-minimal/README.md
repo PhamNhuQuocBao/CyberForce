@@ -8,7 +8,7 @@ Bản thiết kế cập nhật 2026-10-13, theo hướng Modern Minimal đã đ
 
 1. [Design system](../../../DESIGN.md): token màu, typography, layout và component.
 2. [Quy tắc chung](FOUNDATION.md): điều hướng, responsive, dark mode, trạng thái và accessibility.
-3. [Gói prompt Stitch](STITCH.md): prompt nền, prompt màn hình và cách đưa bản thiết kế vào Stitch.
+3. [Bộ prompt Stitch A–Z](STITCH-A-Z.md): thứ tự thiết kế, prompt nền, component tái sử dụng, 35 đơn vị màn hình và prompt kiểm tra trạng thái. [Gói prompt ngắn 2026-10-13](STITCH.md) giữ làm tài liệu tham khảo.
 4. Xem từng nhóm màn hình bên dưới.
 5. [Đối chiếu 64 wireframe cũ](TRACEABILITY.md): kiểm tra luồng cũ còn ở đâu.
 6. [Bàn giao và các điểm cần đối chiếu](HANDOFF.md): ranh giới triển khai, mâu thuẫn nguồn và tiêu chí kiểm tra.

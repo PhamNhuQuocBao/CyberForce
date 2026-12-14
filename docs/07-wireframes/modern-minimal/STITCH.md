@@ -1,5 +1,7 @@
 # Gói đầu vào Stitch — CyberForce web
 
+> Gói prompt ngắn ngày 13/10/2026. Dùng [bộ prompt Stitch A–Z](STITCH-A-Z.md) để tạo UI mới: bộ đó có quy trình, component tái sử dụng, trạng thái và hiện trạng route được đối chiếu lại ngày 21/11/2026. Các ghi chú “chưa có lab/VPN/CTF” trong tài liệu cũ bên dưới đã lỗi thời.
+
 Cập nhật 2026-10-13. Dùng [DESIGN.md](../../../DESIGN.md) làm nguồn token và lý do thiết kế, [FOUNDATION.md](FOUNDATION.md) cho quy tắc tương tác, [wireframe](README.md) cho bố cục/trạng thái và [hiện trạng](IMPLEMENTATION-STATUS.md) để phân biệt UI đang chạy với ý tưởng. Các prompt dưới đây giúp tạo **UI web desktop 1440 × 900**, tiếng Việt. Nếu Stitch nhận file, đưa DESIGN.md và wireframe liên quan làm context; nếu dùng ô prompt, dán prompt nền rồi thêm một prompt màn hình. Tạo từng nhóm màn hình để giữ tính nhất quán, rồi tinh chỉnh trên cùng canvas.
 
 ## Prompt nền — dán một lần cho dự án

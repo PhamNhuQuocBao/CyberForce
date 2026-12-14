@@ -275,6 +275,34 @@ describe('CF-802 Creator Studio', () => {
     expect(queue.statusCode).toBe(200);
     expect(queue.body).toContain(roomId);
     expect(queue.body).not.toContain('CF{creator}');
+    for (const token of [studentToken, creatorToken]) {
+      for (const url of ['/api/v1/admin/cms/paths', '/api/v1/admin/creator-reviews']) {
+        expect(
+          (await app.inject({ method: 'GET', url, headers: { authorization: `Bearer ${token}` } }))
+            .statusCode,
+        ).toBe(403);
+      }
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: '/api/v1/admin/cms/paths',
+            headers: { authorization: `Bearer ${token}` },
+            payload: {},
+          })
+        ).statusCode,
+      ).toBe(403);
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: `/api/v1/admin/creator-reviews/${roomId}/decision`,
+            headers: { authorization: `Bearer ${token}` },
+            payload: { decision: 'approved' },
+          })
+        ).statusCode,
+      ).toBe(403);
+    }
     expect(
       (
         await app.inject({

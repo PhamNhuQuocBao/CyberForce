@@ -4,10 +4,10 @@
 > **Status:** In Progress — cập nhật đến 2026-10-12
 > **Version:** 1.1.0
 > **Traceability References:**
-> - Product Requirements: [`docs/01-product/PRD_CYBERFORCE.md`](file:///home/quocbao/Documents/University/ChuyenDe4/CyberForge/docs/01-product/PRD_CYBERFORCE.md)
-> - Technical Design: [`docs/02-architecture/TDD_CYBERFORCE.md`](file:///home/quocbao/Documents/University/ChuyenDe4/CyberForge/docs/02-architecture/TDD_CYBERFORCE.md)
-> - Git & Branch Conventions: [`docs/03-guidelines/GIT_GUIDELINES.md`](file:///home/quocbao/Documents/University/ChuyenDe4/CyberForge/docs/03-guidelines/GIT_GUIDELINES.md)
-> - Epics & User Stories: [`docs/05-epics/SUMMARY.md`](file:///home/quocbao/Documents/University/ChuyenDe4/CyberForge/docs/05-epics/SUMMARY.md) (EPIC_01 to EPIC_08)
+> - Product Requirements: [`docs/01-product/PRD_CYBERFORCE.md`](../01-product/PRD_CYBERFORCE.md)
+> - Technical Design: [`docs/02-architecture/TDD_CYBERFORCE.md`](../02-architecture/TDD_CYBERFORCE.md)
+> - Git & Branch Conventions: [`docs/03-guidelines/GIT_GUIDELINES.md`](../03-guidelines/GIT_GUIDELINES.md)
+> - Epics & User Stories: [`docs/05-epics/SUMMARY.md`](../05-epics/SUMMARY.md) (EPIC_01 to EPIC_08)
 > - User Journeys & Flows: `docs/06-user-flow/`
 > - UI Wireframes & Design Specs: `docs/07-wireframes/`
 
@@ -62,13 +62,13 @@ Mỗi Task bắt buộc tuân theo quy tắc:
 | CF-104 | [x] UI hồ sơ, chỉnh sửa và quyền riêng tư; sửa race khi refresh | PR #10, #16; telemetry kỹ năng/lab/lộ trình ở backend còn mô phỏng, chưa nghiệm thu như dữ liệu thật |
 | CF-105 | [x] RBAC, yêu cầu Creator, admin duyệt/từ chối và phân trang | `4a30710` / PR #12; PR #16 xác minh 22 requests, approve/reject và chuyển trang |
 | CF-201 | [x] Catalog/detail, prerequisite, tiến độ và đăng ký lưu DB | PR #13/#14/#16; enrollment idempotent, sửa race khi đăng ký đồng thời trong `13fd2e4` |
-| CF-202 | [x] Workspace, máy lab, Web Terminal và Kali AttackBox desktop | API phòng có access checks, Markdown, accordion, split pane, nháp theo user/room; CF-303 nối máy lab/terminal, CF-304 nối Guacamole. Cờ động được inject vào `/root/flag.txt` khi spawn phòng có câu hỏi `dynamic_hmac`; AttackBox đã đổi độ phân giải thật theo vùng web. Người dùng đóng task ngày 2026-10-24; SLA `<80ms` chưa được đo, theo dõi riêng khi nghiệm thu hiệu năng. [Handoff](docs/handoffs/CF-202-DYNAMIC-FLAG.md), [resize](docs/handoffs/CF-304-RESIZE.md) |
+| CF-202 | [x] Workspace, máy lab, Web Terminal và Kali AttackBox desktop | API phòng có access checks, Markdown, accordion, split pane, nháp theo user/room; CF-303 nối máy lab/terminal, CF-304 nối Guacamole. Cờ động được inject vào `/root/flag.txt` khi spawn phòng có câu hỏi `dynamic_hmac`; AttackBox đã đổi độ phân giải thật theo vùng web. Người dùng đóng task ngày 2026-10-24; SLA `<80ms` chưa được đo, theo dõi riêng khi nghiệm thu hiệu năng. [Handoff](../handoffs/CF-202-DYNAMIC-FLAG.md), [resize](../handoffs/CF-304-RESIZE.md) |
 | CF-203 | [x] Bộ chấm, API/EXP, anti-brute-force và form desktop | Nhánh `codex/cf-203-flag-validation`; 93 backend tests và 14 frontend tests pass. Cờ động đã được inject vào target thật ở bước CF-202 tiếp nối. Chưa đo SLA <300ms dưới tải |
-| CF-204 | [x] Đã triển khai và kiểm thử | Người dùng duyệt thiết kế DB/API; Hint 1/2, lời giải, xác nhận chi phí, lưu trạng thái và tích hợp bộ chấm. SQL bổ sung đã áp dụng vào PostgreSQL local `cyberforce/public`. [Handoff](docs/handoffs/CF-204.md) |
-| CF-301 | [x] Backend Docker lab spawner | Go daemon, API spawn/stop, network riêng `100.64.0.0/10`, cgroups/capability; Docker smoke và 107 backend tests qua. Terminal và inject flag đã nối ở bước sau; VPN còn chờ. [Handoff](docs/handoffs/CF-301.md) |
-| CF-302 | [x] Backend lease lifecycle và reaper | Gia hạn 60 phút tối đa 3 lần; grace 3 phút; Go quét 30 giây và dọn Docker/DB; role DB giới hạn. UI đồng hồ/trạng thái grace được nối trong CF-303. [Handoff](docs/handoffs/CF-302.md) |
-| CF-303 | [x] Web Terminal và điều khiển lab desktop | Sidecar Alpine không đặc quyền trên mạng lab, xterm TTY qua WS ticket một lần; UI spawn/stop/extend/timer. API/Go/frontend tests, Docker TTY smoke và browser desktop qua. [Handoff](docs/handoffs/CF-303.md) |
-| CF-304 | [x] Kali AttackBox qua Apache Guacamole trên web desktop | Kali XFCE/TigerVNC, guacd dùng chung nối mạng lab theo phiên, ticket WS một lần, chuột/bàn phím và clipboard hai chiều. Web resize desktop thật bằng RandR: split 687×480, mở rộng 1310×818, thu về 687×480. Chưa đo SLA `<80ms`. [Handoff](docs/handoffs/CF-304.md), [resize](docs/handoffs/CF-304-RESIZE.md) |
+| CF-204 | [x] Đã triển khai và kiểm thử | Người dùng duyệt thiết kế DB/API; Hint 1/2, lời giải, xác nhận chi phí, lưu trạng thái và tích hợp bộ chấm. SQL bổ sung đã áp dụng vào PostgreSQL local `cyberforce/public`. [Handoff](../handoffs/CF-204.md) |
+| CF-301 | [x] Backend Docker lab spawner | Go daemon, API spawn/stop, network riêng `100.64.0.0/10`, cgroups/capability; Docker smoke và 107 backend tests qua. Terminal và inject flag đã nối ở bước sau; VPN còn chờ. [Handoff](../handoffs/CF-301.md) |
+| CF-302 | [x] Backend lease lifecycle và reaper | Gia hạn 60 phút tối đa 3 lần; grace 3 phút; Go quét 30 giây và dọn Docker/DB; role DB giới hạn. UI đồng hồ/trạng thái grace được nối trong CF-303. [Handoff](../handoffs/CF-302.md) |
+| CF-303 | [x] Web Terminal và điều khiển lab desktop | Sidecar Alpine không đặc quyền trên mạng lab, xterm TTY qua WS ticket một lần; UI spawn/stop/extend/timer. API/Go/frontend tests, Docker TTY smoke và browser desktop qua. [Handoff](../handoffs/CF-303.md) |
+| CF-304 | [x] Kali AttackBox qua Apache Guacamole trên web desktop | Kali XFCE/TigerVNC, guacd dùng chung nối mạng lab theo phiên, ticket WS một lần, chuột/bàn phím và clipboard hai chiều. Web resize desktop thật bằng RandR: split 687×480, mở rộng 1310×818, thu về 687×480. Chưa đo SLA `<80ms`. [Handoff](../handoffs/CF-304.md), [resize](../handoffs/CF-304-RESIZE.md) |
 | CF-401 | [x] WireGuard gateway local và cấu hình cá nhân | Gateway Compose, dải VPN `100.127.240.0/20`, peer public key/IP lưu DB, private key cấp một lần, tạo lại khóa thu hồi peer cũ. Hai client smoke ping gateway nhưng không ping chéo; route tới lab và cluster nhiều node thuộc bước sau. [Handoff](cf-401-wireguard-vpn.md) |
 | CF-402 | [x] Cách ly VPN và lab local | Gateway iptables deny-by-default, grant đúng cặp peer–target và NAT giới hạn; Orchestrator nối/tháo network theo phiên, stop/reaper thu hồi. Hai client/hai lab smoke xác nhận chéo và egress bị chặn; Cilium chỉ là template cho Kubernetes. [Handoff](cf-402-network-isolation.md) |
 | CF-403 | [x] Badge trạng thái VPN desktop | Gateway lấy mẫu handshake mỗi giây, API stream có ticket một lần, badge hiện IP và tự cập nhật. Browser smoke qua; từ bật client đến sự kiện WebSocket đo 1005 ms. [Handoff](cf-403-vpn-live-status.md) |
@@ -497,7 +497,7 @@ gantt
   ```bash
   python3 .agents/skills/frontend-design/scripts/ux_audit.py apps/web
   ```
-* **Trạng thái triển khai:** Đã rà source desktop trên `main` có CF-504: bỏ màu tím của rank Elite Hacker, sửa chữ lime thiếu tương phản ở nền sáng, thêm tên truy cập cho tệp đính kèm và liên kết bỏ qua điều hướng toàn cục, bảo đảm ô nhập cờ CTF và các nút nộp/điều khiển lab cao tối thiểu 44px. Script UX: 50 tệp, 0 lỗi (405 cảnh báo heuristic); accessibility checker: 56 tệp, 3 cảnh báo checkbox đã đối chiếu là false positive vì nằm trong label có chữ. Browser smoke xác nhận skip link và màu chữ VPN; trạng thái cần API chưa kiểm tra trên browser. Web lint, 14 tests, typecheck và build qua. [Báo cáo](ux_audit_report.json). Kiểm tra này không phải chứng nhận toàn bộ WCAG 2.1 AA.
+* **Trạng thái triển khai:** Đã rà source desktop trên `main` có CF-504: bỏ màu tím của rank Elite Hacker, sửa chữ lime thiếu tương phản ở nền sáng, thêm tên truy cập cho tệp đính kèm và liên kết bỏ qua điều hướng toàn cục, bảo đảm ô nhập cờ CTF và các nút nộp/điều khiển lab cao tối thiểu 44px. Script UX: 50 tệp, 0 lỗi (405 cảnh báo heuristic); accessibility checker: 56 tệp, 3 cảnh báo checkbox đã đối chiếu là false positive vì nằm trong label có chữ. Browser smoke xác nhận skip link và màu chữ VPN; trạng thái cần API chưa kiểm tra trên browser. Web lint, 14 tests, typecheck và build qua. [Báo cáo](../04-reports/ux_audit_report.json). Kiểm tra này không phải chứng nhận toàn bộ WCAG 2.1 AA.
 
 #### Task CF-903: Kiểm Thử Tích Hợp Đầu Cuối (End-to-End Playwright Tests)
 * **Agent:** `test-engineer` | **Skills:** `webapp-testing`, `tdd-workflow`
@@ -608,24 +608,24 @@ gantt
 - Người dùng chốt: khóa ngay lần sai thứ 5/60s trong 180s; dynamic `flag{24 hex HMAC}`.
 - Kiểm chứng cuối: 93 backend tests / 9 suites, 14 frontend tests / 2 suites; lint/typecheck/build pass. Browser desktop: sai giữ nháp, đúng +50 EXP, progress1/2, menu50 EXP, lần5 khóa03:00, reload không vượt khóa.
 - Seed mới lưu static hash; SQL chuyển plaintext cũ đã chuẩn bị nhưng chưa áp dụng DB chính. Chưa đo SLA dưới tải; lab runtime thuộc CF-301–304, radar thật thuộc CF-703.
-- Chi tiết: [CF-203 handoff](docs/handoffs/CF-203.md), [handoff hiện tại](docs/handoffs/CURRENT_TASK.md).
+- Chi tiết: [CF-203 handoff](../handoffs/CF-203.md), [handoff hiện tại](../handoffs/CURRENT_TASK.md).
 
 ### Ngày 2026-10-13: CF-204
 
 - Người dùng duyệt bảng `hint_unlocks` và API gợi ý. Đã triển khai Hint 1/2, lời giải, xác nhận chi phí, lưu lượt mở theo tài khoản/câu hỏi và điều chỉnh điểm thưởng trong transaction chấm bài.
 - 103 backend tests và 14 frontend tests pass; lint/typecheck/build pass. Browser desktop: hủy giữ điểm, mở Hint 1 còn 45/50 EXP, reload giữ gợi ý, nộp đúng +45 EXP.
-- SQL bổ sung đã áp dụng vào PostgreSQL local `cyberforce/public`, không reset dữ liệu. Chi tiết ở [CF-204 handoff](docs/handoffs/CF-204.md).
+- SQL bổ sung đã áp dụng vào PostgreSQL local `cyberforce/public`, không reset dữ liệu. Chi tiết ở [CF-204 handoff](../handoffs/CF-204.md).
 
 ### Ngày 2026-10-13: CF-301
 
 - Người dùng duyệt backend Go Docker SDK, API spawn/stop, socket chỉ cho daemon, network `100.64.0.0/10`; không đổi schema. Nhánh `codex/cf-301-lab-spawner` đã hợp nhất main sau khi CF-204 được squash vào main.
 - 107 backend tests và Go unit tests qua; API typecheck/lint/build pass. Docker smoke: image có sẵn spawn trong `0.174s`, inspect xác nhận 2 vCPU, RAM + swap 2 GB, 512 PID, `CapDrop=ALL`, network `internal`, chặn Internet; stop xóa container/network. Full-stack Compose project riêng healthy.
-- Reaper, UI Start Machine/terminal, VPN và dynamic flag injection còn chờ bước sau. Chi tiết ở [CF-301 handoff](docs/handoffs/CF-301.md).
+- Reaper, UI Start Machine/terminal, VPN và dynamic flag injection còn chờ bước sau. Chi tiết ở [CF-301 handoff](../handoffs/CF-301.md).
 
 ### Ngày 2026-10-13: CF-302
 
 - Người dùng duyệt Go reaper trong Orchestrator, role DB giới hạn, `extension_count` và API gia hạn. Worker quét 30 giây; gia hạn tối đa 3 lần, mỗi lần 60 phút; 3 phút grace trước khi dọn.
-- 108 backend tests, Go unit tests, API typecheck/lint/build qua. Docker smoke project riêng xác nhận role không đọc được `users`, container/network bị xóa sau grace, bản ghi DB sang `terminated`, phiên `provisioning` mồ côi được dọn. UI timer/terminal chưa làm. [CF-302 handoff](docs/handoffs/CF-302.md).
+- 108 backend tests, Go unit tests, API typecheck/lint/build qua. Docker smoke project riêng xác nhận role không đọc được `users`, container/network bị xóa sau grace, bản ghi DB sang `terminated`, phiên `provisioning` mồ côi được dọn. UI timer/terminal chưa làm. [CF-302 handoff](../handoffs/CF-302.md).
 
 ---
 

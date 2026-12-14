@@ -212,3 +212,16 @@
 .room-lab-only > [data-panel][id="lesson"] { display: none !important; }
 .room-lesson-only > [data-panel][id="lesson"],
 .room-lab-only > [data-panel][id="lab"] { flex: 1 1 100% !important; }
+
+@keyframes hero-illustration-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+.hero-illustration-float {
+  animation: hero-illustration-float 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-illustration-float { animation: none; }
+}

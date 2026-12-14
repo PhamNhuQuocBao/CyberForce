@@ -25,6 +25,7 @@ const mono = localFont({
 export const metadata: Metadata = {
   title: 'CyberForce — Học và thực hành an ninh mạng',
   description: 'Nền tảng học tập, thực hành và xây dựng hồ sơ năng lực an ninh mạng.',
+  icons: { icon: '/cyberforce-mark.svg' },
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
